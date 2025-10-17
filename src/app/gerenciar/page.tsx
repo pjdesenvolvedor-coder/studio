@@ -30,6 +30,13 @@ import { deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase
 import { collection, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type Service = {
   id: string;
@@ -49,6 +56,7 @@ export default function Gerenciar() {
   const [accountToDelete, setAccountToDelete] = useState<StockAccount | null>(null);
   const [accountToModify, setAccountToModify] = useState<StockAccount | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedService, setSelectedService] = useState('all');
   
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -65,10 +73,14 @@ export default function Gerenciar() {
   }, [firestore]);
   const { data: stockAccounts, isLoading: isLoadingAccounts } = useCollection<StockAccount>(accountsRef);
 
-  const filteredAccounts = stockAccounts?.filter(account => 
-    account.serviceName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    account.email.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredAccounts = stockAccounts?.filter(account => {
+    const matchesService = selectedService === 'all' || account.serviceId === selectedService;
+    const matchesSearch = 
+      account.serviceName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      account.email.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchesService && matchesSearch;
+  });
+
 
   const handleOpenModifyDialog = (account: StockAccount | null) => {
     setAccountToModify(account);
@@ -117,14 +129,27 @@ export default function Gerenciar() {
   return (
     <div>
         <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
-            <h2 className="text-2xl font-semibold">Gerenciar Contas</h2>
-            <div className="w-full md:max-w-sm">
+          <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
             <Input 
                 placeholder="Pesquisar por serviço ou e-mail..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full sm:w-auto md:w-64"
             />
-            </div>
+             <Select value={selectedService} onValueChange={setSelectedService}>
+              <SelectTrigger className="w-full sm:w-auto md:w-56">
+                <SelectValue placeholder="Filtrar por serviço" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os Serviços</SelectItem>
+                {services?.map(service => (
+                  <SelectItem key={service.id} value={service.id}>
+                    {service.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       
       <div className="border rounded-lg">
