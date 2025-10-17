@@ -13,11 +13,10 @@ import {
 } from "@/components/ui/sidebar";
 import {
   LayoutGrid,
-  History,
-  Warehouse,
   Settings,
   Wrench,
-  Home as HomeIcon,
+  HomeIcon,
+  Warehouse,
 } from "lucide-react";
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
@@ -122,24 +121,22 @@ export default function Home() {
 
       <SidebarInset>
         <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm border-b">
-          <div className="px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between h-16">
+          <div className="flex items-center justify-between h-16 px-8">
               <div className="flex items-center gap-4">
                 <SidebarTrigger className="md:hidden" />
                 <h1 className="text-2xl sm:text-3xl font-bold text-primary font-headline tracking-tight">
                   {getPageTitle()}
                 </h1>
               </div>
-            </div>
           </div>
         </header>
 
-        <main className="flex-grow px-4 sm:px-6 lg:px-8 py-8">
+        <main className="flex-grow p-8">
           {renderPage()}
         </main>
 
         <footer className="py-4 border-t mt-auto">
-          <div className="px-4 sm:px-6 lg:px-8 text-center text-sm text-muted-foreground">
+          <div className="px-8 text-center text-sm text-muted-foreground">
             <p>&copy; {new Date().getFullYear()} Estoque App. Todos os direitos reservados.</p>
           </div>
         </footer>
