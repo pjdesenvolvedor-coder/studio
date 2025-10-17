@@ -128,45 +128,27 @@ export default function Gerenciar() {
     });
   }
 
-  const handleWithdrawAndRemove = async () => {
+  const handleWithdrawAndRemove = () => {
     if (accountToWithdraw && firestore) {
       const docRef = doc(firestore, 'accounts', accountToWithdraw.id);
-      try {
-        await deleteDocumentNonBlocking(docRef);
-        toast({
-          title: 'Sucesso!',
-          description: `Conta de ${accountToWithdraw.serviceName} retirada do estoque.`,
-        });
-        handleOpenWithdrawDialog(null);
-      } catch (error) {
-        console.error("Error removing document: ", error);
-        toast({
-          variant: "destructive",
-          title: "Erro ao remover",
-          description: "Não foi possível remover a conta do estoque.",
-        });
-      }
+      deleteDocumentNonBlocking(docRef);
+      toast({
+        title: 'Sucesso!',
+        description: `Conta de ${accountToWithdraw.serviceName} retirada do estoque.`,
+      });
+      handleOpenWithdrawDialog(null);
     }
   }
 
-  const handleDeleteAccount = async () => {
+  const handleDeleteAccount = () => {
     if (accountToDelete && firestore) {
       const docRef = doc(firestore, 'accounts', accountToDelete.id);
-       try {
-        await deleteDocumentNonBlocking(docRef);
-        toast({
-          title: 'Sucesso!',
-          description: 'Conta removida do estoque.',
-        });
-        setAccountToDelete(null);
-      } catch (error) {
-         console.error("Error removing document: ", error);
-        toast({
-          variant: "destructive",
-          title: "Erro ao apagar",
-          description: "Não foi possível apagar a conta do estoque.",
-        });
-      }
+      deleteDocumentNonBlocking(docRef);
+      toast({
+        title: 'Sucesso!',
+        description: 'Conta removida do estoque.',
+      });
+      setAccountToDelete(null);
     }
   }
 

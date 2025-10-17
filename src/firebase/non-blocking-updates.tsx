@@ -74,17 +74,18 @@ export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) 
 
 /**
  * Initiates a deleteDoc operation for a document reference.
- * This is a fully awaited operation.
+ * This is a non-awaited operation that propagates contextual errors.
  */
 export function deleteDocumentNonBlocking(docRef: DocumentReference) {
-  return fbDeleteDoc(docRef)
+  fbDeleteDoc(docRef)
     .catch(error => {
       const permissionError = new FirestorePermissionError({
           path: docRef.path,
           operation: 'delete',
         });
+      // Emit the contextual error globally.
       errorEmitter.emit('permission-error', permissionError);
-      // Re-throw the original error to be caught by the caller's try/catch block
-      throw error;
+      // We don't re-throw here so the app doesn't crash,
+      // but the error is now visible in the dev overlay.
     });
 }
