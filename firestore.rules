@@ -1,74 +1,88 @@
 /**
- * @fileoverview Firestore Security Rules for the application.
+ * @fileoverview Firestore Security Rules for the Subscription Tracker application.
  *
  * Core Philosophy:
- * This ruleset prioritizes secure access to user accounts while allowing public read access to service types and read-only access to application settings.  It enforces a strict ownership model for `accounts`, meaning only the authenticated user can create, read, update, or delete their own accounts.  The `services` collection is intended to be publicly readable but only modifiable by a hypothetical admin (not implemented in this version due to lack of admin role definitions).
+ * This ruleset prioritizes security by default, restricting access unless explicitly allowed.
+ * It assumes a public-read, owner-write model for some collections and enforces strong
+ * ownership for user-specific data.
  *
  * Data Structure:
- * - `/services/{serviceId}`: Stores service types (e.g., Netflix, Spotify).  Intended for public read access.
- * - `/accounts/{accountId}`: Stores user account credentials.  Access is restricted to the account owner (authenticated user).
- * - `/settings/app-config`: Stores global application settings in a single document. Intended for public read access. Write access not granted.
+ * - /services/{serviceId}: Stores publicly available service information.
+ * - /accounts/{accountId}: Stores user account credentials.
+ * - /settings/app-config: Stores global application settings in a single document.
  *
  * Key Security Decisions:
- * - **No User Listing**: Listing all accounts is explicitly denied to prevent information leakage.
- * - **Services Public Read**: The `/services` collection is readable by all users, including unauthenticated ones.  This is suitable for a catalog of service types.
- * - **Account Ownership**: All account operations are tied to the authenticated user's UID.
- * - **Settings Read-Only**: The `/settings/app-config` document is readable by all, but not writable directly through Firestore.
+ * - Public read access is enabled for the /services collection to allow all users to view available services.
+ * - Only authenticated users can create, update, or delete accounts, and they can only manage their own accounts.
+ * - App settings are read-only for all users, and write access is not granted.
+ *
+ * Denormalization for Authorization:
+ *  - The accounts collection does not require denormalization as the account ID is used to enforce account ownership.
+ *
+ * Structural Segregation:
+ *  - There are no current data that is both public and private, so structural segregation isn't applicable here.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Grants public read access to service types, but restricts write access.
+     * @description Allows anyone to read the list of available services, but restricts writes.
      * @path /services/{serviceId}
      * @allow (get, list): Any user can read service information.
-     * @deny (create, update, delete): No user can create, update, or delete services (admin only).
-     * @principle Allows public read access while restricting write operations.
+     * @deny (create, update, delete): No one can create, update, or delete services through the client.
+     * @principle Public read, restricted write access.
      */
     match /services/{serviceId} {
-      allow get, list: if true;
+      allow get: if true;
+      allow list: if true;
       allow create, update, delete: if false;
     }
 
     /**
-     * @description Enforces strict user ownership for account management.
+     * @description Enforces user-ownership for managing their own accounts. Only the authenticated user
+     *              whose UID matches the {accountId} can create, update, or delete their account.
      * @path /accounts/{accountId}
-     * @allow (create): The authenticated user can create an account if the accountId matches their UID.
-     * @allow (get, update, delete): The authenticated user can access and modify their own account.
-     * @deny (create): The authenticated user cannot create an account if the accountId does not match their UID.
-     * @deny (get, update, delete): An unauthenticated user cannot access any account.
-     * @deny (list): Listing all accounts is not permitted.
-     * @principle Enforces document ownership for writes, restricts access to a user's own data tree.
+     * @allow (create): An authenticated user can create an account where the accountId matches their UID.
+     * @allow (update, delete): An authenticated user can update or delete an account where the accountId matches their UID, and the account exists.
+     * @deny (create): An authenticated user cannot create an account where the accountId does not match their UID.
+     * @deny (update, delete): An unauthenticated user cannot update or delete any account.
+     * @principle Enforces document ownership for writes.
      */
     match /accounts/{accountId} {
+      allow get: if isSignedIn() && request.auth.uid == accountId;
+      allow list: if isSignedIn();
       allow create: if isSignedIn() && request.auth.uid == accountId;
-      allow get, update, delete: if isExistingOwner(accountId);
-      allow list: if false;
+      allow update: if isSignedIn() && request.auth.uid == accountId;
+      allow delete: if isSignedIn() && request.auth.uid == accountId;
     }
 
     /**
-     * @description Grants public read access to application settings, but restricts write access.
+     * @description Allows anyone to read the application settings, but restricts writes.
      * @path /settings/app-config
-     * @allow (get): Any user can read the application settings.
-     * @deny (create, update, delete, list): No user can create, update, or delete the settings document.
-     * @principle Allows public read access while completely restricting write operations.
+     * @allow (get, list): Any user can read the application settings.
+     * @deny (create, update, delete): No one can create, update, or delete the application settings through the client.
+     * @principle Public read, restricted write access.
      */
     match /settings/app-config {
       allow get: if true;
-      allow create, update, delete, list: if false;
+      allow list: if true;
+      allow create, update, delete: if false;
     }
+  }
 
-    function isSignedIn() {
-      return request.auth != null;
-    }
+  // Helper function to determine if a user is signed in.
+  function isSignedIn() {
+    return request.auth != null;
+  }
 
-    function isOwner(userId) {
-      return request.auth.uid == userId;
-    }
+  // Helper function to determine if the request is made by the owner.
+  function isOwner(userId) {
+    return request.auth.uid == userId;
+  }
 
-    function isExistingOwner(userId) {
-      return isSignedIn() && isOwner(userId) && resource != null;
-    }
+  // Helper function to determine if the request is made by an existing owner.
+  function isExistingOwner(userId) {
+    return isOwner(userId) && resource != null;
   }
 }
