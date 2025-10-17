@@ -73,22 +73,10 @@ export default function Estoque() {
           <DialogHeader>
             <DialogTitle>Adicionar Novo Item ao Estoque</DialogTitle>
             <DialogDescription>
-              Preencha os dados para adicionar um novo item.
+              Selecione os produtos e as quantidades para adicionar ao estoque.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="email" className="text-right">
-                E-mail
-              </Label>
-              <Input id="email" type="email" placeholder="email@exemplo.com" className="col-span-3" />
-            </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="password" className="text-right">
-                Senha
-              </Label>
-              <Input id="password" type="password" placeholder="********" className="col-span-3" />
-            </div>
             
             <div className="space-y-4">
               <Label>Itens</Label>
