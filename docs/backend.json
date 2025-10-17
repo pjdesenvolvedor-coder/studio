@@ -37,13 +37,19 @@
         "password": {
           "type": "string",
           "description": "The password for the account."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The timestamp when the account was added to the stock."
         }
       },
       "required": [
         "serviceId",
         "serviceName",
         "email",
-        "password"
+        "password",
+        "createdAt"
       ]
     },
     "AppSettings": {

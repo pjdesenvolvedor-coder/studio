@@ -23,9 +23,11 @@ import {
 } from "@/components/ui/select";
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection } from 'firebase/firestore';
+import { collection, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 type AccountEntry = {
   id: number;
@@ -45,6 +47,7 @@ type StockAccount = {
   serviceName: string;
   email: string;
   password: string;
+  createdAt: Timestamp;
 }
 
 export default function Estoque() {
@@ -123,6 +126,7 @@ export default function Estoque() {
         serviceName: selectedService?.name || 'Desconhecido',
         email: account.email,
         password: account.password,
+        createdAt: serverTimestamp(),
       });
     });
 
@@ -133,6 +137,11 @@ export default function Estoque() {
 
     handleOpenAddDialog(false);
   };
+  
+  const formatTimestamp = (timestamp: Timestamp | null) => {
+    if (!timestamp) return 'N/A';
+    return format(timestamp.toDate(), 'dd/MM/yyyy HH:mm', { locale: ptBR });
+  }
 
   return (
     <div>
@@ -171,12 +180,13 @@ export default function Estoque() {
               <TableHead>Serviço</TableHead>
               <TableHead>E-mail</TableHead>
               <TableHead>Senha</TableHead>
+              <TableHead>Adicionado em</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoadingAccounts && (
               <TableRow>
-                <TableCell colSpan={3} className="text-center">Carregando contas...</TableCell>
+                <TableCell colSpan={4} className="text-center">Carregando contas...</TableCell>
               </TableRow>
             )}
             {!isLoadingAccounts && filteredAccounts?.map(account => (
@@ -184,11 +194,12 @@ export default function Estoque() {
                 <TableCell className="font-medium">{account.serviceName}</TableCell>
                 <TableCell>{account.email}</TableCell>
                 <TableCell className="font-mono">************</TableCell>
+                <TableCell>{formatTimestamp(account.createdAt)}</TableCell>
               </TableRow>
             ))}
             {!isLoadingAccounts && filteredAccounts?.length === 0 && (
                <TableRow>
-                <TableCell colSpan={3} className="text-center h-24">
+                <TableCell colSpan={4} className="text-center h-24">
                   {stockAccounts && stockAccounts.length > 0 ? 'Nenhuma conta encontrada com sua busca.' : 'Nenhuma conta no estoque ainda. Adicione uma para começar.'}
                 </TableCell>
               </TableRow>

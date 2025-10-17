@@ -28,7 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection, doc, serverTimestamp, addDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, serverTimestamp, addDoc, deleteDoc, Timestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
@@ -39,6 +39,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Terminal } from 'lucide-react';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 type Service = {
   id: string;
@@ -51,6 +53,7 @@ type StockAccount = {
   serviceName: string;
   email: string;
   password: string;
+  createdAt: Timestamp;
 }
 
 type AppSettings = {
@@ -213,6 +216,11 @@ export default function Gerenciar() {
     });
     handleOpenModifyDialog(null);
   };
+  
+  const formatTimestamp = (timestamp: Timestamp | null) => {
+    if (!timestamp) return 'N/A';
+    return format(timestamp.toDate(), 'dd/MM/yyyy HH:mm', { locale: ptBR });
+  }
 
   return (
     <div>
@@ -247,13 +255,14 @@ export default function Gerenciar() {
               <TableHead>Serviço</TableHead>
               <TableHead>E-mail</TableHead>
               <TableHead>Senha</TableHead>
+              <TableHead>Adicionado em</TableHead>
               <TableHead className="text-right">Ações</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoadingAccounts && (
               <TableRow>
-                <TableCell colSpan={4} className="text-center">Carregando contas...</TableCell>
+                <TableCell colSpan={5} className="text-center">Carregando contas...</TableCell>
               </TableRow>
             )}
             {!isLoadingAccounts && filteredAccounts?.map(account => (
@@ -261,6 +270,7 @@ export default function Gerenciar() {
                 <TableCell className="font-medium">{account.serviceName}</TableCell>
                 <TableCell>{account.email}</TableCell>
                 <TableCell className="font-mono">{account.password}</TableCell>
+                <TableCell>{formatTimestamp(account.createdAt)}</TableCell>
                 <TableCell className="text-right space-x-1">
                     <Button variant="ghost" size="icon" onClick={() => handleOpenModifyDialog(account)}>
                         <Pencil className="h-4 w-4" />
@@ -292,7 +302,7 @@ export default function Gerenciar() {
             ))}
             {!isLoadingAccounts && filteredAccounts?.length === 0 && (
                <TableRow>
-                <TableCell colSpan={4} className="text-center h-24">
+                <TableCell colSpan={5} className="text-center h-24">
                   {stockAccounts && stockAccounts.length > 0 ? 'Nenhuma conta encontrada com sua busca.' : 'Nenhuma conta no estoque.'}
                 </TableCell>
               </TableRow>
