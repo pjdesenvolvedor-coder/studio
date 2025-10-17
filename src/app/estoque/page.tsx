@@ -21,43 +21,109 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Separator } from '@/components/ui/separator';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 type AccountEntry = {
   id: number;
-  service: string;
+  serviceId: string;
   email: string;
   password: string;
 };
 
+type Service = {
+  id: string;
+  name: string;
+};
+
+type StockAccount = {
+  id: string;
+  serviceId: string;
+  serviceName: string;
+  email: string;
+  password: string;
+}
+
 export default function Estoque() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [accounts, setAccounts] = useState<AccountEntry[]>([
-    { id: Date.now(), service: '', email: '', password: '' }
+    { id: Date.now(), serviceId: '', email: '', password: '' }
   ]);
+  
+  const firestore = useFirestore();
+  const { toast } = useToast();
 
-  // Mock data for services, assuming they would be fetched from a database
-  const [services] = useState([
-    { id: '1', name: 'Netflix' },
-    { id: '2', name: 'Amazon Prime Video' },
-    { id: '3', name: 'Disney+' },
-  ]);
+  const servicesRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, "services");
+  }, [firestore]);
+  const { data: services } = useCollection<Service>(servicesRef);
+
+  const accountsRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, "accounts");
+  }, [firestore]);
+  const { data: stockAccounts, isLoading: isLoadingAccounts } = useCollection<StockAccount>(accountsRef);
+
 
   const addAccountRow = () => {
-    setAccounts([...accounts, { id: Date.now(), service: '', email: '', password: '' }]);
+    setAccounts([...accounts, { id: Date.now(), serviceId: '', email: '', password: '' }]);
   };
 
   const removeAccountRow = (id: number) => {
     setAccounts(accounts.filter(account => account.id !== id));
   };
+
+  const handleAccountChange = (id: number, field: keyof Omit<AccountEntry, 'id'>, value: string) => {
+    setAccounts(accounts.map(acc => acc.id === id ? { ...acc, [field]: value } : acc));
+  }
   
   const handleOpenChange = (open: boolean) => {
     if (!open) {
-      // Reset form when closing the dialog
-      setAccounts([{ id: Date.now(), service: '', email: '', password: '' }]);
+      setAccounts([{ id: Date.now(), serviceId: '', email: '', password: '' }]);
     }
     setIsDialogOpen(open);
   }
+
+  const handleAddAccounts = () => {
+    if (!accountsRef) return;
+    
+    let hasError = false;
+    accounts.forEach(account => {
+      if (!account.serviceId || !account.email || !account.password) {
+        hasError = true;
+      }
+    });
+
+    if (hasError) {
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: "Por favor, preencha todos os campos para cada conta.",
+      });
+      return;
+    }
+
+    accounts.forEach(account => {
+      const selectedService = services?.find(s => s.id === account.serviceId);
+      addDocumentNonBlocking(accountsRef, {
+        serviceId: account.serviceId,
+        serviceName: selectedService?.name || 'Desconhecido',
+        email: account.email,
+        password: account.password, // Em um app real, isso deve ser criptografado!
+      });
+    });
+
+    toast({
+      title: "Sucesso!",
+      description: `${accounts.length} conta(s) adicionada(s) ao estoque.`,
+    });
+
+    handleOpenChange(false);
+  };
 
   return (
     <div>
@@ -69,9 +135,35 @@ export default function Estoque() {
         </Button>
       </div>
       
-      {/* Placeholder for stock items list */}
-      <div className="border rounded-lg p-8 text-center">
-        <p className="text-muted-foreground">Nenhuma conta no estoque ainda. Adicione uma para começar.</p>
+      <div className="border rounded-lg">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Serviço</TableHead>
+              <TableHead>E-mail</TableHead>
+              <TableHead>Senha</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoadingAccounts && (
+              <TableRow>
+                <TableCell colSpan={3} className="text-center">Carregando contas...</TableCell>
+              </TableRow>
+            )}
+            {!isLoadingAccounts && stockAccounts?.map(account => (
+              <TableRow key={account.id}>
+                <TableCell className="font-medium">{account.serviceName}</TableCell>
+                <TableCell>{account.email}</TableCell>
+                <TableCell className="font-mono">************</TableCell>
+              </TableRow>
+            ))}
+            {!isLoadingAccounts && stockAccounts?.length === 0 && (
+               <TableRow>
+                <TableCell colSpan={3} className="text-center h-24">Nenhuma conta no estoque ainda. Adicione uma para começar.</TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </div>
 
       <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
@@ -97,16 +189,16 @@ export default function Estoque() {
                       </Button>
                    )}
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor={`service-${index}`} className="text-right">
+                    <Label htmlFor={`service-${account.id}`} className="text-right">
                       Serviço
                     </Label>
                     <div className="col-span-3">
-                      <Select>
+                      <Select value={account.serviceId} onValueChange={(value) => handleAccountChange(account.id, 'serviceId', value)}>
                         <SelectTrigger>
                           <SelectValue placeholder="Selecione um serviço" />
                         </SelectTrigger>
                         <SelectContent>
-                          {services.map((service) => (
+                          {services?.map((service) => (
                             <SelectItem key={service.id} value={service.id}>
                               {service.name}
                             </SelectItem>
@@ -116,16 +208,16 @@ export default function Estoque() {
                     </div>
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor={`email-${index}`} className="text-right">
+                    <Label htmlFor={`email-${account.id}`} className="text-right">
                       E-mail
                     </Label>
-                    <Input id={`email-${index}`} type="email" placeholder="email@exemplo.com" className="col-span-3" />
+                    <Input id={`email-${account.id}`} type="email" placeholder="email@exemplo.com" className="col-span-3" value={account.email} onChange={(e) => handleAccountChange(account.id, 'email', e.target.value)} />
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor={`password-${index}`} className="text-right">
+                    <Label htmlFor={`password-${account.id}`} className="text-right">
                       Senha
                     </Label>
-                    <Input id={`password-${index}`} type="password" placeholder="********" className="col-span-3" />
+                    <Input id={`password-${account.id}`} type="password" placeholder="********" className="col-span-3" value={account.password} onChange={(e) => handleAccountChange(account.id, 'password', e.target.value)}/>
                   </div>
                 </div>
               ))}
@@ -139,7 +231,7 @@ export default function Estoque() {
             <DialogClose asChild>
               <Button variant="outline">Cancelar</Button>
             </DialogClose>
-            <Button type="submit">Adicionar Contas</Button>
+            <Button type="submit" onClick={handleAddAccounts}>Adicionar Contas</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

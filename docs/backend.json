@@ -1,71 +1,79 @@
 {
   "entities": {
-    "Subscription": {
+    "Service": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Subscription",
+      "title": "Service",
       "type": "object",
-      "description": "Represents a subscription managed within the application.",
+      "description": "Represents a type of streaming service.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Subscription entity."
-        },
         "name": {
           "type": "string",
           "description": "Name of the subscription service (e.g., Netflix, Spotify)."
-        },
-        "cost": {
-          "type": "number",
-          "description": "The cost of the subscription per billing cycle.",
-          "format": "float"
-        },
-        "renewalDate": {
-          "type": "string",
-          "description": "The date when the subscription is due for renewal.",
-          "format": "date-time"
-        },
-        "notes": {
-          "type": "string",
-          "description": "Any additional notes or details about the subscription."
         }
       },
       "required": [
-        "id",
-        "name",
-        "cost",
-        "renewalDate"
+        "name"
+      ]
+    },
+    "Account": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Account",
+      "type": "object",
+      "description": "Represents a single user account for a streaming service.",
+      "properties": {
+        "serviceId": {
+          "type": "string",
+          "description": "The ID of the service this account belongs to."
+        },
+        "serviceName": {
+          "type": "string",
+          "description": "The name of the service for easier display."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "The email for the account."
+        },
+        "password": {
+          "type": "string",
+          "description": "The password for the account."
+        }
+      },
+      "required": [
+        "serviceId",
+        "serviceName",
+        "email",
+        "password"
       ]
     }
   },
   "auth": {
     "providers": [
-      "password",
       "anonymous"
     ]
   },
   "firestore": {
     "structure": [
       {
-        "path": "/users/{userId}/subscriptions/{subscriptionId}",
+        "path": "/services/{serviceId}",
         "definition": {
-          "entityName": "Subscription",
+          "entityName": "Service",
           "schema": {
-            "$ref": "#/backend/entities/Subscription"
+            "$ref": "#/backend/entities/Service"
           },
-          "description": "Stores subscription data for each user. Only the authenticated user (userId) can access data within their own /users/{userId}/subscriptions collection. Path-based ownership ensures Authorization Independence.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "subscriptionId",
-              "description": "The unique identifier of the subscription."
-            }
-          ]
+          "description": "Stores the types of streaming services available."
+        }
+      },
+      {
+        "path": "/accounts/{accountId}",
+        "definition": {
+          "entityName": "Account",
+          "schema": {
+            "$ref": "#/backend/entities/Account"
+          },
+          "description": "Stores individual user accounts for various services."
         }
       }
-    ],
-    "reasoning": "The Firestore data structure is designed to store and manage subscription data for users. It leverages path-based ownership to ensure data privacy and simplifies security rules. Specifically, each user has their own collection of subscriptions, ensuring that only the user can access their subscription data. This design enforces authorization independence as access control depends only on the user's ID and does not require checking any parent document properties. The structure also supports simple `list` operations since each collection contains only data relevant to a specific user (QAPs)."
+    ]
   }
 }
