@@ -17,7 +17,7 @@ import {FirestorePermissionError} from '@/firebase/errors';
  * Does NOT await the write operation internally.
  */
 export function setDocumentNonBlocking(docRef: DocumentReference, data: any, options?: SetOptions) {
-  const promise = options ? setDoc(docRef, data, options) : setDoc(docRef, data);
+  const promise = setDoc(docRef, data, { ...options });
   promise.catch(error => {
     errorEmitter.emit(
       'permission-error',
