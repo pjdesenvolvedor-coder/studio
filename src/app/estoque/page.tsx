@@ -14,14 +14,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-
-// Mock data for accounts. This should come from settings later.
-const accounts = [
-    { id: '1', name: 'Conta Principal' },
-    { id: '2', name: 'Filial A' },
-    { id: '3', name: 'Filial B' },
-];
 
 export default function Estoque() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -46,26 +38,21 @@ export default function Estoque() {
           <DialogHeader>
             <DialogTitle>Adicionar Novo Item ao Estoque</DialogTitle>
             <DialogDescription>
-              Preencha os detalhes do item para adicioná-lo ao estoque.
+              Para adicionar um item, por favor, autentique-se com seu e-mail e senha.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="account" className="text-right">
-                Conta
+              <Label htmlFor="email" className="text-right">
+                E-mail
               </Label>
-              <Select>
-                <SelectTrigger id="account" className="col-span-3">
-                  <SelectValue placeholder="Selecione uma conta" />
-                </SelectTrigger>
-                <SelectContent>
-                  {accounts.map((account) => (
-                    <SelectItem key={account.id} value={account.name}>
-                      {account.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Input id="email" type="email" placeholder="email@exemplo.com" className="col-span-3" />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="password" className="text-right">
+                Senha
+              </Label>
+              <Input id="password" type="password" placeholder="********" className="col-span-3" />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="item-name" className="text-right">
