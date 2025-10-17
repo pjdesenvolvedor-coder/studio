@@ -15,7 +15,7 @@ export default function Inicio({ stockCount, isLoading }: InicioProps) {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">Contas no Estoque</CardTitle>
-          <Warehouse className="h-4 w-4 text-green-500 animate-pulse" />
+          <Warehouse className="h-4 w-4 text-green-500 animate-pulse drop-shadow-[0_0_8px_rgba(34,197,94,0.8)]" />
         </CardHeader>
         <CardContent>
           {isLoading ? (
