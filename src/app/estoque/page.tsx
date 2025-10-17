@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { PlusCircle, Plus, Trash2 } from "lucide-react";
+import { PlusCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -24,105 +24,69 @@ import {
 
 export default function Estoque() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [items, setItems] = useState([{ productId: '', quantity: 1 }]);
 
-  // Mock data for products, assuming they would be fetched from a database
-  const [products] = useState([
-    { id: '1', name: 'Parafuso 5/16' },
-    { id: '2', name: 'Arruela 3/8' },
-    { id: '3', name: 'Porca M12' },
+  // Mock data for services, assuming they would be fetched from a database
+  const [services] = useState([
+    { id: '1', name: 'Netflix' },
+    { id: '2', name: 'Amazon Prime Video' },
+    { id: '3', name: 'Disney+' },
   ]);
-
-  const handleAddItem = () => {
-    setItems([...items, { productId: '', quantity: 1 }]);
-  };
-
-  const handleRemoveItem = (index: number) => {
-    const newItems = items.filter((_, i) => i !== index);
-    setItems(newItems);
-  };
-  
-  const handleItemChange = (index: number, field: string, value: string | number) => {
-    const newItems = [...items];
-    if (field === 'productId') {
-      newItems[index].productId = value as string;
-    } else {
-      newItems[index].quantity = Number(value);
-    }
-    setItems(newItems);
-  };
-
 
   return (
     <div>
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-semibold">Itens no Estoque</h2>
+        <h2 className="text-2xl font-semibold">Contas no Estoque</h2>
         <Button onClick={() => setIsDialogOpen(true)}>
           <PlusCircle className="mr-2 h-4 w-4" />
-          Adicionar Item
+          Adicionar Conta
         </Button>
       </div>
       
       {/* Placeholder for stock items list */}
       <div className="border rounded-lg p-8 text-center">
-        <p className="text-muted-foreground">Nenhum item no estoque ainda. Adicione um para começar.</p>
+        <p className="text-muted-foreground">Nenhuma conta no estoque ainda. Adicione uma para começar.</p>
       </div>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-[525px]">
+        <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Adicionar Novo Item ao Estoque</DialogTitle>
+            <DialogTitle>Adicionar Nova Conta ao Estoque</DialogTitle>
             <DialogDescription>
-              Selecione os produtos e as quantidades para adicionar ao estoque.
+              Preencha os dados da nova conta de streaming.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
-            
-            <div className="space-y-4">
-              <Label>Itens</Label>
-              {items.map((item, index) => (
-                <div key={index} className="flex items-end gap-2">
-                  <div className="grid gap-2 flex-grow">
-                     <Label htmlFor={`product-${index}`} className="sr-only">Produto</Label>
-                     <Select
-                        value={item.productId}
-                        onValueChange={(value) => handleItemChange(index, 'productId', value)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione um produto" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {products.map((product) => (
-                            <SelectItem key={product.id} value={product.id}>
-                              {product.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                  </div>
-                   <div className="grid gap-2">
-                     <Label htmlFor={`quantity-${index}`} className="sr-only">Quantidade</Label>
-                     <Input
-                        id={`quantity-${index}`}
-                        type="number"
-                        placeholder="Qtd"
-                        className="w-20"
-                        value={item.quantity}
-                        onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
-                        min="1"
-                      />
-                   </div>
-                  <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} disabled={items.length <= 1}>
-                      <Trash2 className="h-4 w-4 text-destructive"/>
-                  </Button>
-                </div>
-              ))}
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="service" className="text-right">
+                Serviço
+              </Label>
+              <div className="col-span-3">
+                <Select>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione um serviço" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {services.map((service) => (
+                      <SelectItem key={service.id} value={service.id}>
+                        {service.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-
-            <Button variant="outline" onClick={handleAddItem}>
-              <Plus className="mr-2 h-4 w-4" />
-              Adicionar outro item
-            </Button>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="email" className="text-right">
+                E-mail
+              </Label>
+              <Input id="email" type="email" placeholder="email@exemplo.com" className="col-span-3" />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="password" className="text-right">
+                Senha
+              </Label>
+              <Input id="password" type="password" placeholder="********" className="col-span-3" />
+            </div>
           </div>
           <DialogFooter>
             <DialogClose asChild>
