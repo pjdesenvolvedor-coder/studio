@@ -1,0 +1,35 @@
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Warehouse } from "lucide-react";
+import Logs from "@/app/logs/page";
+
+type InicioProps = {
+    stockCount: number;
+    isLoading: boolean;
+}
+
+export default function Inicio({ stockCount, isLoading }: InicioProps) {
+  return (
+    <div className="grid grid-cols-1 gap-8">
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium">Contas no Estoque</CardTitle>
+          <Warehouse className="h-4 w-4 text-muted-foreground" />
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <Skeleton className="h-8 w-24" />
+          ) : (
+             <div className="text-4xl font-bold">{stockCount}</div>
+          )}
+          <p className="text-xs text-muted-foreground">
+            Total de contas disponíveis para uso.
+          </p>
+        </CardContent>
+      </Card>
+      
+      <Logs />
+    </div>
+  );
+}

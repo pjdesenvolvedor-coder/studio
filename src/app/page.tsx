@@ -10,14 +10,14 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarTrigger,
-  SidebarMenuBadge,
 } from "@/components/ui/sidebar";
 import {
   LayoutGrid,
   History,
   Warehouse,
   Settings,
-  Wrench
+  Wrench,
+  Home as HomeIcon,
 } from "lucide-react";
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
@@ -26,13 +26,14 @@ import Estoque from '@/app/estoque/page';
 import Gerenciar from '@/app/gerenciar/page';
 import Logs from '@/app/logs/page';
 import Configuracoes from '@/app/settings/page';
+import Inicio from '@/app/inicio/page';
 
 type StockAccount = {
   id: string;
 }
 
 export default function Home() {
-  const [activePage, setActivePage] = useState('estoque');
+  const [activePage, setActivePage] = useState('inicio');
 
   const firestore = useFirestore();
   const accountsRef = useMemoFirebase(() => {
@@ -43,6 +44,8 @@ export default function Home() {
 
   const renderPage = () => {
     switch (activePage) {
+      case 'inicio':
+        return <Inicio stockCount={stockAccounts?.length || 0} isLoading={isLoadingAccounts} />;
       case 'estoque':
         return <Estoque />;
       case 'gerenciar':
@@ -63,12 +66,12 @@ export default function Home() {
 
   const getPageTitle = () => {
     switch (activePage) {
+      case 'inicio':
+        return 'Início';
       case 'estoque':
         return 'Visualizar Estoque';
       case 'gerenciar':
         return 'Gerenciar Contas';
-      case 'logs':
-        return 'Logs de Atividade';
       case 'settings':
         return 'Configurações';
       default:
@@ -90,26 +93,21 @@ export default function Home() {
         <SidebarContent>
           <SidebarMenu>
             <SidebarMenuItem>
+              <SidebarMenuButton onClick={() => setActivePage('inicio')} isActive={activePage === 'inicio'}>
+                <HomeIcon />
+                Início
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
               <SidebarMenuButton onClick={() => setActivePage('estoque')} isActive={activePage === 'estoque'}>
                 <LayoutGrid />
                 Visualizar estoque
               </SidebarMenuButton>
-              {!isLoadingAccounts && stockAccounts && stockAccounts.length > 0 && (
-                 <SidebarMenuBadge className="animate-pulse">
-                    {stockAccounts.length}
-                </SidebarMenuBadge>
-              )}
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton onClick={() => setActivePage('gerenciar')} isActive={activePage === 'gerenciar'}>
                 <Wrench />
                 Gerenciar Contas
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton onClick={() => setActivePage('logs')} isActive={activePage === 'logs'}>
-                <History />
-                Logs
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
