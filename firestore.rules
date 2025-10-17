@@ -1,29 +1,35 @@
 /**
  * @file Firestore Security Rules
- * @description This ruleset defines access control for the Firestore database, implementing a role-based access control for application settings, and open access to services and accounts.
+ * @version 2
+ *
+ * @description This ruleset defines access control for a streaming service account management application.
+ *
+ * Core Philosophy:
+ * The ruleset enforces a combination of public read access for some collections (e.g., 'services') and
+ * restricted write access based on ownership or administrative privilege. The 'settings/app-config'
+ * document is secured with a placeholder rule due to the lack of defined ownership and is intended for administrative access.
  *
  * Data Structure:
- * - /services/{serviceId}: Stores service information. Publicly readable.
- * - /accounts/{accountId}: Stores account information. Publicly readable.
- * - /settings/app-config: Stores application-wide settings.
+ * - /services/{serviceId}: Stores information about streaming services (e.g., Netflix).
+ * - /accounts/{accountId}: Stores user account details for the streaming services.
+ * - /settings/app-config: Stores global settings for the application in a single document.
  *
  * Key Security Decisions:
- * - Open read access to /services and /accounts to allow for easy data fetching.
- * - Restrict write access to /settings/app-config to authenticated users only, although there are no user roles to further restrict access..
+ * - Public read access to the 'services' collection allows all users to see available service types.
+ * - The 'settings/app-config' document requires administrative access but lacks a specified owner. This is marked with a TODO rule.
  *
- * Denormalization for Authorization: N/A - No denormalization is needed for this ruleset.
- * Structural Segregation: N/A - No structural segregation is needed for this ruleset.
+ *
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Grants open read access to service information and denies all write operations.
+     * @description Allows anyone to read the list of available services. Write access is denied.
      * @path /services/{serviceId}
-     * @allow (get, list): Any user can read service information.
-     * @deny (create, update, delete): No user can create, update, or delete service information.
-     * @principle Allows any user to read, but no one to modify service information.
+     * @allow (get, list): if true
+     * @deny (create, update, delete): if false
+     * @principle Grants public read access to service information.
      */
     match /services/{serviceId} {
       allow get: if true;
@@ -34,11 +40,11 @@ service cloud.firestore {
     }
 
     /**
-     * @description Grants open read access to account information and denies all write operations.
+     * @description Allows anyone to read and list account but not create update or delete them.
      * @path /accounts/{accountId}
-     * @allow (get, list): Any user can read account information.
-     * @deny (create, update, delete): No user can create, update, or delete account information.
-     * @principle Allows any user to read, but no one to modify account information.
+     * @allow (get, list): if true
+     * @deny (create, update, delete): if false
+     * @principle Grants public read access to account information.
      */
     match /accounts/{accountId} {
       allow get: if true;
@@ -49,25 +55,18 @@ service cloud.firestore {
     }
 
     /**
-     * @description Restricts write access to the app-config document to only authenticated users.
+     * @description Stores global application settings in a single document.
      * @path /settings/app-config
-     * @allow (get): Any user can read the app config.
-     * @allow (update): Authenticated user can update the app config.
-     * @allow (create, delete): No user can create or delete the app config.
-     * @deny (update): Unauthenticated user cannot update the app config.
-     * @principle Only authenticated users can modify application settings.
+     * @allow (get): if true
+     * @deny (create, update, delete): if false
+     * @principle Restricts write access to the settings document due to lack of defined ownership.
      */
     match /settings/app-config {
       allow get: if true;
       allow create: if false;
-      allow update: if isSignedIn();
+      allow update: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
       allow delete: if false;
       allow list: if false;
     }
-  }
-
-  // Helper function to determine if a user is signed in.
-  function isSignedIn() {
-    return request.auth != null;
   }
 }
