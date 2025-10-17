@@ -11,7 +11,7 @@ type InicioProps = {
 
 export default function Inicio({ stockCount, isLoading }: InicioProps) {
   return (
-    <div className="grid grid-cols-1 gap-8">
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">Contas no Estoque</CardTitle>
@@ -29,7 +29,9 @@ export default function Inicio({ stockCount, isLoading }: InicioProps) {
         </CardContent>
       </Card>
       
-      <Logs />
+      <div className="md:col-span-1 xl:col-span-2">
+        <Logs />
+      </div>
     </div>
   );
 }
