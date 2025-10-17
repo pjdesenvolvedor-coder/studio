@@ -23,7 +23,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
@@ -38,6 +38,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Separator } from '@/components/ui/separator';
 
 
 type Service = {
@@ -258,31 +259,18 @@ export default function Gerenciar() {
                 Copie os dados de acesso abaixo para o cliente. A conta será removida ao confirmar.
               </DialogDescription>
             </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="space-y-3">
-                <div className="flex flex-col space-y-1">
-                  <Label htmlFor="withdraw-service" className="text-sm text-muted-foreground">Serviço</Label>
-                  <Input id="withdraw-service" readOnly value={accountToWithdraw.serviceName.toUpperCase()} className="font-bold text-lg border-none px-0 h-auto" />
-                </div>
-                <div className="flex flex-col space-y-1">
-                  <Label htmlFor="withdraw-email" className="text-sm text-muted-foreground">E-mail</Label>
-                  <Input id="withdraw-email" readOnly value={accountToWithdraw.email} className="border-none px-0 h-auto"/>
-                </div>
-                <div className="flex flex-col space-y-1">
-                  <Label htmlFor="withdraw-password" className="text-sm text-muted-foreground">Senha</Label>
-                  <Input id="withdraw-password" readOnly value={accountToWithdraw.password} className="font-mono border-none px-0 h-auto"/>
-                </div>
-              </div>
-              <Button variant="secondary" onClick={handleCopyToClipboard} className="w-full">
-                <ClipboardCopy className="mr-2 h-4 w-4" />
-                Copiar Mensagem Formatada
-              </Button>
-              <Alert variant="destructive" className="bg-destructive/10 text-destructive border-destructive/30">
-                <AlertTriangle className="h-4 w-4 !text-destructive" />
-                <AlertDescription className="font-semibold italic">
-                  Proibido alterar senha da conta ou dos perfis.
-                </AlertDescription>
-              </Alert>
+            <div className="grid gap-6 py-4">
+                <Alert>
+                  <AlertTitle>Prévia da Mensagem</AlertTitle>
+                  <AlertDescription className="whitespace-pre-wrap font-mono text-xs p-3 bg-muted rounded-md mt-2">
+                    {getWithdrawMessage(accountToWithdraw)}
+                  </AlertDescription>
+                </Alert>
+              
+                <Button variant="secondary" onClick={handleCopyToClipboard} className="w-full">
+                  <ClipboardCopy className="mr-2 h-4 w-4" />
+                  Copiar Mensagem
+                </Button>
             </div>
             <DialogFooter className='gap-2 sm:gap-0 sm:space-x-2'>
               <DialogClose asChild>
