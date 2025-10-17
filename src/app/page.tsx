@@ -137,7 +137,7 @@ export default function Home() {
 
         <footer className="py-4 border-t mt-auto">
           <div className="px-8 text-center text-sm text-muted-foreground">
-            <p>&copy; {new Date().getFullYear()} Estoque App. Todos os direitos reservados.</p>
+            <p>Feito com <span className="text-red-500 animate-pulse">❤️</span> por PjDev</p>
           </div>
         </footer>
       </SidebarInset>
