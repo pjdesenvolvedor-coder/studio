@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { Pencil, Trash2, ArrowDownCircle } from "lucide-react";
+import { Pencil, Trash2, ArrowDownCircle, ClipboardCopy } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -37,6 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Textarea } from '@/components/ui/textarea';
 
 type Service = {
   id: string;
@@ -53,7 +54,9 @@ type StockAccount = {
 
 export default function Gerenciar() {
   const [isModifyDialogOpen, setIsModifyDialogOpen] = useState(false);
+  const [isWithdrawDialogOpen, setIsWithdrawDialogOpen] = useState(false);
   const [accountToDelete, setAccountToDelete] = useState<StockAccount | null>(null);
+  const [accountToWithdraw, setAccountToWithdraw] = useState<StockAccount | null>(null);
   const [accountToModify, setAccountToModify] = useState<StockAccount | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedService, setSelectedService] = useState('all');
@@ -87,13 +90,44 @@ export default function Gerenciar() {
     setIsModifyDialogOpen(!!account);
   }
 
+  const handleOpenWithdrawDialog = (account: StockAccount | null) => {
+    setAccountToWithdraw(account);
+    setIsWithdrawDialogOpen(!!account);
+  }
+  
+  const getWithdrawMessage = (account: StockAccount | null) => {
+    if (!account) return "";
+    return `🔴 ${account.serviceName.toUpperCase()} Acesso🔴\n\n> ✉️ Email: ${account.email}\n> 🔑 Senha: ${account.password}\n\n🚨 *Proibido altera senha da conta ou dos perfis* 🚨`;
+  }
+
+  const handleCopyToClipboard = () => {
+    const message = getWithdrawMessage(accountToWithdraw);
+    navigator.clipboard.writeText(message);
+    toast({
+      title: "Sucesso!",
+      description: "Mensagem de acesso copiada para a área de transferência.",
+    });
+  }
+
+  const handleWithdrawAndRemove = () => {
+    if (accountToWithdraw && firestore) {
+      const docRef = doc(firestore, 'accounts', accountToWithdraw.id);
+      deleteDocumentNonBlocking(docRef);
+      toast({
+        title: 'Sucesso!',
+        description: `Conta de ${accountToWithdraw.serviceName} retirada do estoque.`,
+      });
+      handleOpenWithdrawDialog(null);
+    }
+  }
+
   const handleDeleteAccount = () => {
     if (accountToDelete && firestore) {
       const docRef = doc(firestore, 'accounts', accountToDelete.id);
       deleteDocumentNonBlocking(docRef);
       toast({
         title: 'Sucesso!',
-        description: 'Conta retirada do estoque.',
+        description: 'Conta removida do estoque.',
       });
       setAccountToDelete(null);
     }
@@ -127,7 +161,7 @@ export default function Gerenciar() {
   }
 
   return (
-    <div className="p-8">
+    <div>
         <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
           <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
             <Input 
@@ -173,29 +207,13 @@ export default function Gerenciar() {
                 <TableCell className="font-medium">{account.serviceName}</TableCell>
                 <TableCell>{account.email}</TableCell>
                 <TableCell className="font-mono">{account.password}</TableCell>
-                <TableCell className="text-right">
-                    <Button variant="ghost" size="icon" className="mr-2" onClick={() => handleOpenModifyDialog(account)}>
+                <TableCell className="text-right space-x-1">
+                    <Button variant="ghost" size="icon" onClick={() => handleOpenModifyDialog(account)}>
                         <Pencil className="h-4 w-4" />
                     </Button>
-                     <AlertDialog onOpenChange={(open) => !open && setAccountToDelete(null)}>
-                        <AlertDialogTrigger asChild>
-                           <Button variant="ghost" size="icon" onClick={() => setAccountToDelete(account)}>
-                                <ArrowDownCircle className="h-5 w-5 text-yellow-500 animate-pulse drop-shadow-[0_0_8px_rgba(234,179,8,0.8)]" />
-                           </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                            <AlertDialogHeader>
-                                <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                Essa ação não pode ser desfeita. Isso irá remover permanentemente a conta do estoque.
-                                </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={handleDeleteAccount}>Continuar</AlertDialogAction>
-                            </AlertDialogFooter>
-                        </AlertDialogContent>
-                    </AlertDialog>
+                    <Button variant="ghost" size="icon" onClick={() => handleOpenWithdrawDialog(account)}>
+                        <ArrowDownCircle className="h-5 w-5 text-yellow-500 animate-pulse drop-shadow-[0_0_8px_rgba(234,179,8,0.8)]" />
+                    </Button>
                     <AlertDialog onOpenChange={(open) => !open && setAccountToDelete(null)}>
                         <AlertDialogTrigger asChild>
                            <Button variant="ghost" size="icon" onClick={() => setAccountToDelete(account)}>
@@ -206,12 +224,12 @@ export default function Gerenciar() {
                             <AlertDialogHeader>
                                 <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                Essa ação não pode ser desfeita. Isso irá remover permanentemente a conta do estoque.
+                                Essa ação não pode ser desfeita. Isso irá remover permanentemente a conta do estoque, sem a opção de copiar os dados.
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={handleDeleteAccount}>Continuar</AlertDialogAction>
+                                <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={handleDeleteAccount}>Sim, apagar</AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>
                     </AlertDialog>
@@ -229,6 +247,37 @@ export default function Gerenciar() {
         </Table>
       </div>
       
+      {/* Withdraw Account Dialog */}
+      {accountToWithdraw && (
+         <Dialog open={isWithdrawDialogOpen} onOpenChange={(open) => !open && handleOpenWithdrawDialog(null)}>
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Retirar Conta do Estoque</DialogTitle>
+              <DialogDescription>
+                Copie os dados de acesso abaixo. Ao confirmar, a conta será permanentemente removida do estoque.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+                <Textarea
+                    readOnly
+                    className="h-48 font-mono text-sm resize-none"
+                    value={getWithdrawMessage(accountToWithdraw)}
+                />
+            </div>
+            <DialogFooter className='gap-2 sm:gap-0'>
+                <Button variant="secondary" onClick={handleCopyToClipboard}>
+                    <ClipboardCopy className="mr-2 h-4 w-4" />
+                    Copiar Mensagem
+                </Button>
+               <DialogClose asChild>
+                <Button variant="outline">Cancelar</Button>
+              </DialogClose>
+              <Button type="submit" variant="destructive" onClick={handleWithdrawAndRemove}>Confirmar e Remover do Estoque</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+
       {/* Modify Account Dialog */}
       {accountToModify && (
         <Dialog open={isModifyDialogOpen} onOpenChange={(open) => !open && handleOpenModifyDialog(null)}>
