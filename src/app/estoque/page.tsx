@@ -53,6 +53,7 @@ export default function Estoque() {
     { id: Date.now(), serviceId: '', email: '', password: '' }
   ]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedService, setSelectedService] = useState('all');
   
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -69,10 +70,13 @@ export default function Estoque() {
   }, [firestore]);
   const { data: stockAccounts, isLoading: isLoadingAccounts } = useCollection<StockAccount>(accountsRef);
 
-  const filteredAccounts = stockAccounts?.filter(account => 
-    account.serviceName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    account.email.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredAccounts = stockAccounts?.filter(account => {
+    const matchesService = selectedService === 'all' || account.serviceId === selectedService;
+    const matchesSearch = 
+      account.serviceName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      account.email.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchesService && matchesSearch;
+  });
 
   const addAccountRow = () => {
     setAccounts([...accounts, { id: Date.now(), serviceId: '', email: '', password: '' }]);
@@ -133,14 +137,28 @@ export default function Estoque() {
   return (
     <div>
       <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
-        <div className="w-full md:max-w-sm">
-           <Input 
-            placeholder="Pesquisar por serviço ou e-mail..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-           />
+        <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
+          <Input 
+              placeholder="Pesquisar por e-mail..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full sm:w-auto md:w-64"
+            />
+          <Select value={selectedService} onValueChange={setSelectedService}>
+            <SelectTrigger className="w-full sm:w-auto md:w-56">
+              <SelectValue placeholder="Filtrar por serviço" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os Serviços</SelectItem>
+              {services?.map(service => (
+                <SelectItem key={service.id} value={service.id}>
+                  {service.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
-        <Button onClick={() => handleOpenAddDialog(true)} className="w-full md:w-auto">
+        <Button onClick={() => handleOpenAddDialog(true)} className="w-full md:w-auto flex-shrink-0">
           <PlusCircle className="mr-2 h-4 w-4" />
           Adicionar Conta
         </Button>
