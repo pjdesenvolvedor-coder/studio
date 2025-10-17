@@ -147,7 +147,7 @@ export default function Gerenciar() {
               <TableRow key={account.id}>
                 <TableCell className="font-medium">{account.serviceName}</TableCell>
                 <TableCell>{account.email}</TableCell>
-                <TableCell className="font-mono">************</TableCell>
+                <TableCell className="font-mono">{account.password}</TableCell>
                 <TableCell className="text-right">
                     <Button variant="ghost" size="icon" className="mr-2" onClick={() => handleOpenModifyDialog(account)}>
                         <Pencil className="h-4 w-4" />
@@ -217,7 +217,7 @@ export default function Gerenciar() {
                 </Label>
                 <Input 
                   id="password-modify" 
-                  type="password"
+                  type="text"
                   className="col-span-3" 
                   value={accountToModify.password} 
                   onChange={(e) => setAccountToModify({...accountToModify, password: e.target.value})}
