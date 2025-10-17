@@ -1,40 +1,46 @@
 /**
- * @file Firestore Security Rules
- * @version 2
+ * @fileoverview Firestore Security Rules for the prototype application.
  *
- * @description This ruleset is configured for prototyping.  All read and write access
- * is completely open to all users, authenticated or unauthenticated. This configuration
- * is **NOT SECURE** and should only be used in local development environments.  It is
- * configured to allow the developer to iterate rapidly without authentication errors.
+ * Core Philosophy:
+ * This ruleset prioritizes security and enforces strict access control. All
+ * write operations are protected, and data access is carefully managed.
  *
- * Core Philosophy: Unrestricted access to all data.
- * Data Structure: The database contains two top-level collections, `/services` and `/accounts`.
- * Key Security Decisions: All security measures are disabled for rapid prototyping.
+ * Data Structure:
+ * - /services/{serviceId}: Stores a list of publicly available streaming services.
+ * - /accounts/{accountId}: Stores user account information.
+ *
+ * Key Security Decisions:
+ * - Listing of the `/services` collection is allowed, assuming this is a
+ *   relatively static list of available services.
+ * - All write operations on `/services` and `/accounts` are disallowed for all users.
+ *
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows any user to read or write any service.
+     * @description Allows read-only access to the list of available services.
      * @path /services/{serviceId}
-     * @allow (get, list, create, update, delete) - Any user can perform any operation.
-     * @principle Disables all security for the `services` collection.
+     * @allow (get, list) Any user can read service data.
+     * @deny (create, update, delete) No user can modify service data.
+     * @principle Allows public read access to the services collection.
      */
     match /services/{serviceId} {
       allow get, list: if true;
-      allow create, update, delete: if true;
+      allow create, update, delete: if false;
     }
 
     /**
-     * @description Allows any user to read or write any account.
+     * @description Restricts access to user account information. No user can create, get, update or delete user accounts.
      * @path /accounts/{accountId}
-     * @allow (get, list, create, update, delete) - Any user can perform any operation.
-     * @principle Disables all security for the `accounts` collection.
+     * @allow (create, get, update, delete) No user can manage accounts.
+     * @deny (create, get, update, delete) All users are denied access.
+     * @principle Denies all access to the accounts collection.
      */
     match /accounts/{accountId} {
-      allow get, list: if true;
-      allow create, update, delete: if true;
+      allow get, list, create, update, delete: if false;
     }
+
   }
 }
