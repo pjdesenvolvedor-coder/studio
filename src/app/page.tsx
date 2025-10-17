@@ -10,6 +10,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarTrigger,
+  SidebarMenuBadge,
 } from "@/components/ui/sidebar";
 import {
   LayoutGrid,
@@ -18,15 +19,27 @@ import {
   Settings,
   Wrench
 } from "lucide-react";
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
 
 import Estoque from '@/app/estoque/page';
 import Gerenciar from '@/app/gerenciar/page';
 import Logs from '@/app/logs/page';
 import Configuracoes from '@/app/settings/page';
 
+type StockAccount = {
+  id: string;
+}
 
 export default function Home() {
   const [activePage, setActivePage] = useState('estoque');
+
+  const firestore = useFirestore();
+  const accountsRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, "accounts");
+  }, [firestore]);
+  const { data: stockAccounts, isLoading: isLoadingAccounts } = useCollection<StockAccount>(accountsRef);
 
   const renderPage = () => {
     switch (activePage) {
@@ -81,6 +94,11 @@ export default function Home() {
                 <LayoutGrid />
                 Visualizar estoque
               </SidebarMenuButton>
+              {!isLoadingAccounts && stockAccounts && stockAccounts.length > 0 && (
+                 <SidebarMenuBadge className="animate-pulse">
+                    {stockAccounts.length}
+                </SidebarMenuBadge>
+              )}
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton onClick={() => setActivePage('gerenciar')} isActive={activePage === 'gerenciar'}>
@@ -131,4 +149,3 @@ export default function Home() {
     </div>
   );
 }
-    
