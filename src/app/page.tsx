@@ -18,11 +18,11 @@ export default function Home() {
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between h-16">
               <h1 className="text-2xl sm:text-3xl font-bold text-primary font-headline tracking-tight">
-                Subscription Stash
+                Controle de Assinaturas
               </h1>
               <Button onClick={() => setIsAddDialogOpen(true)}>
                 <PlusCircle className="mr-2 h-4 w-4" />
-                Add Subscription
+                Adicionar Assinatura
               </Button>
             </div>
           </div>
@@ -38,7 +38,7 @@ export default function Home() {
 
         <footer className="py-4 border-t">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm text-muted-foreground">
-            <p>&copy; {new Date().getFullYear()} Subscription Stash. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} Controle de Assinaturas. Todos os direitos reservados.</p>
           </div>
         </footer>
       </div>

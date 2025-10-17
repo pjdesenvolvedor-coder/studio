@@ -46,9 +46,9 @@ const EmptyState = () => (
     <div className="inline-block bg-secondary p-4 rounded-full">
       <PackageOpen className="h-12 w-12 text-muted-foreground" />
     </div>
-    <h3 className="mt-4 text-lg font-medium text-foreground">No Subscriptions Yet</h3>
+    <h3 className="mt-4 text-lg font-medium text-foreground">Nenhuma Assinatura Ainda</h3>
     <p className="mt-1 text-sm text-muted-foreground">
-      Add a new subscription to see it listed here.
+      Adicione uma nova assinatura para vê-la listada aqui.
     </p>
   </div>
 );
@@ -74,7 +74,7 @@ export default function SubscriptionList({ subscriptions, onRemove, isLoading }:
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="font-headline">Your Subscriptions</CardTitle>
+          <CardTitle className="font-headline">Suas Assinaturas</CardTitle>
         </CardHeader>
         <CardContent>
           <LoadingState />
@@ -87,7 +87,7 @@ export default function SubscriptionList({ subscriptions, onRemove, isLoading }:
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="font-headline">Your Subscriptions</CardTitle>
+          <CardTitle className="font-headline">Suas Assinaturas</CardTitle>
         </CardHeader>
         <CardContent>
           <EmptyState />
@@ -99,17 +99,17 @@ export default function SubscriptionList({ subscriptions, onRemove, isLoading }:
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-headline">Your Subscriptions</CardTitle>
+        <CardTitle className="font-headline">Suas Assinaturas</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="font-semibold">Name</TableHead>
-                <TableHead className="text-right font-semibold">Cost</TableHead>
-                <TableHead className="text-right font-semibold">Renewal Date</TableHead>
-                <TableHead className="w-[100px] text-right font-semibold">Actions</TableHead>
+                <TableHead className="font-semibold">Nome</TableHead>
+                <TableHead className="text-right font-semibold">Custo</TableHead>
+                <TableHead className="text-right font-semibold">Data de Renovação</TableHead>
+                <TableHead className="w-[100px] text-right font-semibold">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -117,24 +117,24 @@ export default function SubscriptionList({ subscriptions, onRemove, isLoading }:
                 <TableRow key={sub.id}>
                   <TableCell className="font-medium">{sub.name}</TableCell>
                   <TableCell className="text-right">{formatCurrency(sub.cost)}</TableCell>
-                  <TableCell className="text-right">{format(new Date(sub.renewalDate), "dd/MM/yyyy")}</TableCell>
+                  <TableCell className="text-right">{format(new Date(sub.renewalDate), "dd/MM/yyyy", { locale: ptBR })}</TableCell>
                   <TableCell className="text-right">
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="ghost" size="icon" onClick={() => setSubscriptionToRemove(sub)}>
                           <Trash2 className="h-4 w-4 text-destructive" />
-                          <span className="sr-only">Remove</span>
+                          <span className="sr-only">Remover</span>
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader>
-                          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                          <AlertDialogTitle>Você tem certeza absoluta?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete the subscription for "{subscriptionToRemove?.name}".
+                            Essa ação não pode ser desfeita. Isso excluirá permanentemente a assinatura de "{subscriptionToRemove?.name}".
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
                           <AlertDialogAction
                             onClick={() => {
                               if (subscriptionToRemove) {
@@ -143,7 +143,7 @@ export default function SubscriptionList({ subscriptions, onRemove, isLoading }:
                             }}
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                           >
-                            Continue
+                            Continuar
                           </AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>

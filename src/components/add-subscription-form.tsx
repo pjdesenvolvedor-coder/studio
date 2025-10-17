@@ -30,12 +30,13 @@ import { Calendar } from "@/components/ui/calendar";
 import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import { ptBR } from 'date-fns/locale';
 import { type Subscription } from "@/lib/types";
 
 const formSchema = z.object({
-  name: z.string().min(1, { message: "Subscription name is required." }),
-  cost: z.coerce.number().positive({ message: "Cost must be a positive number." }),
-  renewalDate: z.date({ required_error: "Renewal date is required." }),
+  name: z.string().min(1, { message: "O nome da assinatura é obrigatório." }),
+  cost: z.coerce.number().positive({ message: "O custo deve ser um número positivo." }),
+  renewalDate: z.date({ required_error: "A data de renovação é obrigatória." }),
 });
 
 type AddSubscriptionFormProps = {
@@ -70,9 +71,9 @@ export default function AddSubscriptionForm({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle className="font-headline text-primary">Add New Subscription</DialogTitle>
+          <DialogTitle className="font-headline text-primary">Adicionar Nova Assinatura</DialogTitle>
           <DialogDescription>
-            Enter the details of your new subscription here. Click save when you're done.
+            Insira os detalhes da sua nova assinatura aqui. Clique em salvar quando terminar.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -82,9 +83,9 @@ export default function AddSubscriptionForm({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Subscription Name</FormLabel>
+                  <FormLabel>Nome da Assinatura</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Netflix" {...field} />
+                    <Input placeholder="Ex: Netflix" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -95,9 +96,9 @@ export default function AddSubscriptionForm({
               name="cost"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Monthly Cost</FormLabel>
+                  <FormLabel>Custo Mensal</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 15.99" {...field} />
+                    <Input type="number" placeholder="Ex: 15,99" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -108,7 +109,7 @@ export default function AddSubscriptionForm({
               name="renewalDate"
               render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel>Next Renewal Date</FormLabel>
+                  <FormLabel>Próxima Data de Renovação</FormLabel>
                   <Popover>
                     <PopoverTrigger asChild>
                       <FormControl>
@@ -120,9 +121,9 @@ export default function AddSubscriptionForm({
                           )}
                         >
                           {field.value ? (
-                            format(field.value, "PPP")
+                            format(field.value, "PPP", { locale: ptBR })
                           ) : (
-                            <span>Pick a date</span>
+                            <span>Escolha uma data</span>
                           )}
                           <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                         </Button>
@@ -134,6 +135,7 @@ export default function AddSubscriptionForm({
                         selected={field.value}
                         onSelect={field.onChange}
                         initialFocus
+                        locale={ptBR}
                       />
                     </PopoverContent>
                   </Popover>
@@ -142,7 +144,7 @@ export default function AddSubscriptionForm({
               )}
             />
             <DialogFooter>
-              <Button type="submit">Save Subscription</Button>
+              <Button type="submit">Salvar Assinatura</Button>
             </DialogFooter>
           </form>
         </Form>

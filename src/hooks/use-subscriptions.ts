@@ -18,7 +18,7 @@ export function useSubscriptions() {
         setSubscriptions(JSON.parse(storedItems));
       }
     } catch (error) {
-      console.error("Failed to load subscriptions from local storage", error);
+      console.error("Falha ao carregar assinaturas do armazenamento local", error);
       setSubscriptions([]);
     } finally {
       setIsLoading(false);
@@ -30,10 +30,10 @@ export function useSubscriptions() {
       setSubscriptions(newSubscriptions);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(newSubscriptions));
     } catch (error) {
-      console.error("Failed to save subscriptions to local storage", error);
+      console.error("Falha ao salvar assinaturas no armazenamento local", error);
       toast({
-        title: "Error",
-        description: "Could not save subscriptions.",
+        title: "Erro",
+        description: "Não foi possível salvar as assinaturas.",
         variant: "destructive",
       });
     }
@@ -44,8 +44,8 @@ export function useSubscriptions() {
     const newSubscriptions = [...subscriptions, newSubscription].sort((a, b) => new Date(a.renewalDate).getTime() - new Date(b.renewalDate).getTime());
     saveSubscriptions(newSubscriptions);
     toast({
-      title: "Success",
-      description: `Subscription "${newSubscription.name}" added.`,
+      title: "Sucesso",
+      description: `Assinatura "${newSubscription.name}" adicionada.`,
     });
   }, [subscriptions, saveSubscriptions, toast]);
 
@@ -55,8 +55,8 @@ export function useSubscriptions() {
     saveSubscriptions(updatedSubscriptions);
     if(subscriptionToRemove) {
       toast({
-        title: "Success",
-        description: `Subscription "${subscriptionToRemove.name}" removed.`,
+        title: "Sucesso",
+        description: `Assinatura "${subscriptionToRemove.name}" removida.`,
       });
     }
   }, [subscriptions, saveSubscriptions, toast]);
