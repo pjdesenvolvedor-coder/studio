@@ -177,16 +177,11 @@ export default function Gerenciar() {
                     <Button variant="ghost" size="icon" className="mr-2" onClick={() => handleOpenModifyDialog(account)}>
                         <Pencil className="h-4 w-4" />
                     </Button>
-                     <AlertDialog>
+                     <AlertDialog onOpenChange={(open) => !open && setAccountToDelete(null)}>
                         <AlertDialogTrigger asChild>
-                          <>
                            <Button variant="ghost" size="icon" onClick={() => setAccountToDelete(account)}>
                                 <ArrowDownCircle className="h-5 w-5 text-yellow-500 animate-pulse drop-shadow-[0_0_8px_rgba(234,179,8,0.8)]" />
                            </Button>
-                           <Button variant="ghost" size="icon" onClick={() => setAccountToDelete(account)}>
-                                <Trash2 className="h-4 w-4 text-destructive" />
-                           </Button>
-                          </>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                             <AlertDialogHeader>
@@ -196,7 +191,26 @@ export default function Gerenciar() {
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                                <AlertDialogCancel onClick={() => setAccountToDelete(null)}>Cancelar</AlertDialogCancel>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleDeleteAccount}>Continuar</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                    <AlertDialog onOpenChange={(open) => !open && setAccountToDelete(null)}>
+                        <AlertDialogTrigger asChild>
+                           <Button variant="ghost" size="icon" onClick={() => setAccountToDelete(account)}>
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                           </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                Essa ação não pode ser desfeita. Isso irá remover permanentemente a conta do estoque.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
                                 <AlertDialogAction onClick={handleDeleteAccount}>Continuar</AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>
