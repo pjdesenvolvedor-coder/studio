@@ -122,7 +122,7 @@ export default function Home() {
 
       <SidebarInset>
         <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm border-b">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between h-16">
               <div className="flex items-center gap-4">
                 <SidebarTrigger className="md:hidden" />
@@ -134,12 +134,12 @@ export default function Home() {
           </div>
         </header>
 
-        <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main className="flex-grow px-4 sm:px-6 lg:px-8 py-8">
           {renderPage()}
         </main>
 
         <footer className="py-4 border-t mt-auto">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm text-muted-foreground">
+          <div className="px-4 sm:px-6 lg:px-8 text-center text-sm text-muted-foreground">
             <p>&copy; {new Date().getFullYear()} Estoque App. Todos os direitos reservados.</p>
           </div>
         </footer>
