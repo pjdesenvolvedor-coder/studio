@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { Pencil, Trash2, ArrowDownCircle, ClipboardCopy } from "lucide-react";
+import { Pencil, Trash2, ArrowDownCircle, ClipboardCopy, AlertTriangle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +23,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
@@ -37,7 +38,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from '@/components/ui/textarea';
+
 
 type Service = {
   id: string;
@@ -214,7 +215,7 @@ export default function Gerenciar() {
                     <Button variant="ghost" size="icon" onClick={() => handleOpenWithdrawDialog(account)}>
                         <ArrowDownCircle className="h-5 w-5 text-yellow-500 animate-pulse drop-shadow-[0_0_8px_rgba(234,179,8,0.8)]" />
                     </Button>
-                    <AlertDialog onOpenChange={(open) => !open && setAccountToDelete(null)}>
+                     <AlertDialog onOpenChange={(open) => !open && setAccountToDelete(null)}>
                         <AlertDialogTrigger asChild>
                            <Button variant="ghost" size="icon" onClick={() => setAccountToDelete(account)}>
                                 <Trash2 className="h-4 w-4 text-destructive" />
@@ -254,25 +255,40 @@ export default function Gerenciar() {
             <DialogHeader>
               <DialogTitle>Retirar Conta do Estoque</DialogTitle>
               <DialogDescription>
-                Copie os dados de acesso abaixo. Ao confirmar, a conta será permanentemente removida do estoque.
+                Copie os dados de acesso abaixo para o cliente. A conta será removida ao confirmar.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
-                <Textarea
-                    readOnly
-                    className="h-48 font-mono text-sm resize-none"
-                    value={getWithdrawMessage(accountToWithdraw)}
-                />
+              <div className="space-y-3">
+                <div className="flex flex-col space-y-1">
+                  <Label htmlFor="withdraw-service" className="text-sm text-muted-foreground">Serviço</Label>
+                  <Input id="withdraw-service" readOnly value={accountToWithdraw.serviceName.toUpperCase()} className="font-bold text-lg border-none px-0 h-auto" />
+                </div>
+                <div className="flex flex-col space-y-1">
+                  <Label htmlFor="withdraw-email" className="text-sm text-muted-foreground">E-mail</Label>
+                  <Input id="withdraw-email" readOnly value={accountToWithdraw.email} className="border-none px-0 h-auto"/>
+                </div>
+                <div className="flex flex-col space-y-1">
+                  <Label htmlFor="withdraw-password" className="text-sm text-muted-foreground">Senha</Label>
+                  <Input id="withdraw-password" readOnly value={accountToWithdraw.password} className="font-mono border-none px-0 h-auto"/>
+                </div>
+              </div>
+              <Button variant="secondary" onClick={handleCopyToClipboard} className="w-full">
+                <ClipboardCopy className="mr-2 h-4 w-4" />
+                Copiar Mensagem Formatada
+              </Button>
+              <Alert variant="destructive" className="bg-destructive/10 text-destructive border-destructive/30">
+                <AlertTriangle className="h-4 w-4 !text-destructive" />
+                <AlertDescription className="font-semibold italic">
+                  Proibido alterar senha da conta ou dos perfis.
+                </AlertDescription>
+              </Alert>
             </div>
-            <DialogFooter className='gap-2 sm:gap-0'>
-                <Button variant="secondary" onClick={handleCopyToClipboard}>
-                    <ClipboardCopy className="mr-2 h-4 w-4" />
-                    Copiar Mensagem
-                </Button>
-               <DialogClose asChild>
-                <Button variant="outline">Cancelar</Button>
+            <DialogFooter className='gap-2 sm:gap-0 sm:space-x-2'>
+              <DialogClose asChild>
+                <Button variant="outline" className='w-full sm:w-auto'>Cancelar</Button>
               </DialogClose>
-              <Button type="submit" variant="destructive" onClick={handleWithdrawAndRemove}>Confirmar e Remover do Estoque</Button>
+              <Button type="submit" variant="destructive" onClick={handleWithdrawAndRemove} className='w-full sm:w-auto'>Confirmar e Remover do Estoque</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
