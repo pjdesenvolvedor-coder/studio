@@ -1,42 +1,80 @@
 /**
- * @fileoverview Firestore Security Rules for the Streaming Service Accounts app.
- *
- * Core Philosophy:
- * This ruleset prioritizes ease of access during prototyping. Therefore, it essentially disables all security restrictions on the database.  This is **NOT** recommended for production environments.
- *
- * Data Structure:
- * The database consists of two top-level collections: `/services` and `/accounts`.
- *
- * Key Security Decisions:
- *  - All read and write access is permitted for all users, including unauthenticated users.
- *  - This relaxed security posture is intended for rapid prototyping and should be replaced with a more robust security model before deployment.
+ * @description This ruleset enforces a public read-only model for application settings, 
+ * and authenticated-only access to service and account data.
+ * @dataStructure
+ * - /services/{serviceId}: Stores service information.
+ * - /accounts/{accountId}: Stores user account information for different services.
+ * - /settings/app-config: Stores global application settings.
+ * @keySecurityDecisions
+ * - Application settings are publicly readable.
+ * - Service and account data requires authentication to read or write.
+ * - Listing of accounts is not permitted to prevent information disclosure.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows any user to read and write service information.
-     * @path /services/{serviceId}
-     * @allow (get, list, create, update, delete) - Any user can perform any operation.
-     * @deny None - This rule is intentionally permissive for prototyping.
-     * @principle Open access for all users.
+     * @description Allows anyone to read application settings but restricts all writes.
+     * @path /settings/app-config
+     * @allow (get, list) - Any user, authenticated or not, can read the app config.
+     * @deny (create, update, delete) - No one can modify the app config.
+     * @principle Public read, no writes.
      */
-    match /services/{serviceId} {
-      allow get, list: if true;
-      allow create, update, delete: if true;
+    match /settings/app-config {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
     }
 
     /**
-     * @description Allows any user to read and write account information.
+     * @description Allows authenticated users to read service information, but restricts all writes.
+     * @path /services/{serviceId}
+     * @allow (get, list) - Any authenticated user can read service information.
+     * @deny (create, update, delete) - No one can create, update, or delete service information.
+     * @principle Authenticated read, no writes.
+     */
+    match /services/{serviceId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Allows authenticated users to create, read, update, and delete their own account information.
      * @path /accounts/{accountId}
-     * @allow (get, list, create, update, delete) - Any user can perform any operation.
-     * @deny None - This rule is intentionally permissive for prototyping.
-     * @principle Open access for all users.
+     * @allow (create) - An authenticated user can create an account if the accountId matches their UID.
+     * @allow (get) - An authenticated user can read their own account.
+     * @allow (update) - An authenticated user can update their own account.
+     * @allow (delete) - An authenticated user can delete their own account.
+     * @deny (list) - Listing accounts is not allowed.
+     * @deny (create) - An authenticated user cannot create an account with an ID that does not match their UID.
+     * @deny (update) - An authenticated user cannot update an account if it doesn't exist.
+     * @deny (delete) - An authenticated user cannot delete an account if it doesn't exist.
+     * @principle Owner-only access for account data.
      */
     match /accounts/{accountId} {
-      allow get, list: if true;
-      allow create, update, delete: if true;
+      allow get: if isSignedIn() && isOwner(accountId);
+      allow list: if false;
+      allow create: if isSignedIn() && isOwner(accountId);
+      allow update: if isSignedIn() && isExistingOwner(accountId);
+      allow delete: if isSignedIn() && isExistingOwner(accountId);
     }
+  }
+
+  function isSignedIn() {
+    return request.auth != null;
+  }
+
+  function isOwner(userId) {
+    return request.auth.uid == userId;
+  }
+
+  function isExistingOwner(userId) {
+    return isOwner(userId) && resource != null;
   }
 }
