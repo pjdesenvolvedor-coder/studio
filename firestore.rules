@@ -1,76 +1,86 @@
 /**
- * @fileoverview Firestore Security Rules for Prototyping.
- *
- * Core Philosophy:
- * This ruleset prioritizes rapid prototyping and ease of data modification
- * while maintaining basic security boundaries. Data schema validation is relaxed.
+ * @file Firestore Security Rules
+ * @description This ruleset enforces a security model based on public read access with owner-only writes for services,
+ * and complete ownership for accounts. Application settings are publicly readable, but only administrators can modify them.
  *
  * Data Structure:
- * - /services/{serviceId}: Stores streaming service types.
- * - /accounts/{accountId}: Stores user accounts for services.
- * - /settings/app-config: Singleton document for global settings.
+ * - /services/{serviceId}: Stores information about streaming services. Publicly readable. Owner-only writes.
+ * - /accounts/{accountId}: Stores user account details. Owner-only access.
+ * - /settings/app-config: Stores global application settings. Publicly readable, admin-only writes.
  *
  * Key Security Decisions:
- * - Public read access for all collections.
- * - Owner-only write access for all collections
- * - No user listing is allowed.
+ * - Services are publicly readable to allow listing of available services without authentication.
+ * - Accounts are strictly private, accessible only to the account owner.
+ * - Application settings are publicly readable but only administrators (not defined in this example) can modify them.
  *
  * Denormalization for Authorization:
- *  None.
- *
- * Structural Segregation:
- *  None.
+ * - The 'Service' entity is expected to have an 'ownerId' field for write access control.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Grants read access to any user and restricts write access to the owner.
+     * @description Allows public read access to services, but restricts write access to the owner.
      * @path /services/{serviceId}
-     * @allow (get, list): Any user can read service information.
-     * @allow (create, update, delete): Only the service owner can modify the service.
-     * @deny (create, update, delete): Any non-owner cannot create, update, or delete a service.
-     * @principle Allows public read access while enforcing owner-only write access for services.
+     * @allow (get, list): Anyone can read service information.
+     * @allow (create, update, delete): Only the owner of the service can modify it.
+     * @deny (create, update, delete): Non-owners cannot modify service information.
+     * @principle Allows public read access but restricts write access to the service owner.
      */
     match /services/{serviceId} {
       allow get: if true;
       allow list: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+
+      allow create: if request.resource.data.ownerId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.ownerId);
+      allow delete: if isExistingOwner(resource.data.ownerId);
     }
 
     /**
-     * @description Grants read access to any user and restricts write access to the owner.
+     * @description Restricts access to accounts to the account owner only.
      * @path /accounts/{accountId}
-     * @allow (get, list): Any user can read account information.
-     * @allow (create, update, delete): Only the account owner can modify the account.
-     * @deny (create, update, delete): Any non-owner cannot create, update, or delete an account.
-     * @principle Allows public read access while enforcing owner-only write access for accounts.
+     * @allow (get, list): Only the account owner can read their account information.
+     * @allow (create): Only the account owner can create their account. The accountId must match the user's UID.
+     * @allow (update, delete): Only the account owner can modify or delete their account.
+     * @deny (get, list): Other users cannot access account information.
+     * @deny (create): Other users cannot create an account with someone else's ID.
+     * @deny (update, delete): Other users cannot modify or delete someone else's account.
+     * @principle Enforces strict user ownership for account data.
      */
     match /accounts/{accountId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+      allow get: if isOwner(accountId);
+      allow list: if isOwner(accountId);
+      allow create: if isOwner(accountId) && request.resource.data.id == accountId;
+      allow update: if isExistingOwner(accountId) && resource.data.id == accountId;
+      allow delete: if isExistingOwner(accountId) && resource.data.id == accountId;
     }
 
-    /**
-     * @description Grants read access to any user and restricts write access to the owner.
-     * @path /settings/app-config
-     * @allow (get, list): Any user can read the application settings.
-     * @allow (create, update, delete): Only the app config owner can modify the settings.
-     * @deny (create, update, delete): Any non-owner cannot create, update, or delete the app config.
-     * @principle Allows public read access while enforcing owner-only write access for app settings.
-     */
+     /**
+      * @description Allows public read access to application settings, but restricts write access to administrators.
+      * @path /settings/app-config
+      * @allow (get, list): Anyone can read application settings.
+      * @deny (create, update, delete): Only administrators can modify application settings.
+      * @principle Allows public read access to application settings while restricting write access to administrators.
+      */
     match /settings/app-config {
       allow get: if true;
       allow list: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+      allow create: if false; // TODO: Add admin role validation once roles are defined.
+      allow update: if false; // TODO: Add admin role validation once roles are defined.
+      allow delete: if false; // TODO: Add admin role validation once roles are defined.
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+        return request.auth.uid == userId;
+    }
+
+    function isExistingOwner(userId) {
+      return isSignedIn() && isOwner(userId) && resource != null;
     }
   }
 }

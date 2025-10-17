@@ -1,15 +1,25 @@
 
+"use client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection } from "firebase/firestore";
 import { Warehouse } from "lucide-react";
 import Logs from "@/app/logs/page";
 
-type InicioProps = {
-    stockCount: number;
-    isLoading: boolean;
+type StockAccount = {
+  id: string;
 }
 
-export default function Inicio({ stockCount, isLoading }: InicioProps) {
+export default function Inicio() {
+  const firestore = useFirestore();
+  const accountsRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, "accounts");
+  }, [firestore]);
+  const { data: stockAccounts, isLoading: isLoadingAccounts } = useCollection<StockAccount>(accountsRef);
+  const stockCount = stockAccounts?.length || 0;
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
       <Card className="lg:col-span-1">
@@ -18,7 +28,7 @@ export default function Inicio({ stockCount, isLoading }: InicioProps) {
           <Warehouse className="h-4 w-4 text-green-500 animate-pulse drop-shadow-[0_0_8px_rgba(34,197,94,0.8)]" />
         </CardHeader>
         <CardContent>
-          {isLoading ? (
+          {isLoadingAccounts ? (
             <Skeleton className="h-8 w-24" />
           ) : (
              <div className="text-4xl font-bold">{stockCount}</div>

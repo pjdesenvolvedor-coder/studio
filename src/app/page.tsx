@@ -18,39 +18,24 @@ import {
   HomeIcon,
   Warehouse,
 } from "lucide-react";
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
 
 import Estoque from '@/app/estoque/page';
 import Gerenciar from '@/app/gerenciar/page';
-import Logs from '@/app/logs/page';
 import Configuracoes from '@/app/settings/page';
 import Inicio from '@/app/inicio/page';
 
-type StockAccount = {
-  id: string;
-}
 
 export default function Home() {
   const [activePage, setActivePage] = useState('inicio');
 
-  const firestore = useFirestore();
-  const accountsRef = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, "accounts");
-  }, [firestore]);
-  const { data: stockAccounts, isLoading: isLoadingAccounts } = useCollection<StockAccount>(accountsRef);
-
   const renderPage = () => {
     switch (activePage) {
       case 'inicio':
-        return <Inicio stockCount={stockAccounts?.length || 0} isLoading={isLoadingAccounts} />;
+        return <Inicio />;
       case 'estoque':
         return <Estoque />;
       case 'gerenciar':
         return <Gerenciar />;
-      case 'logs':
-        return <Logs />;
       case 'settings':
         return <Configuracoes />;
       default:

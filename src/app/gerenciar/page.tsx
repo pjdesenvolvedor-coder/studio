@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Pencil, Trash2, ArrowDownCircle, ClipboardCopy } from "lucide-react";
 import {
@@ -27,8 +27,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection, doc } from 'firebase/firestore';
+import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection, doc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
@@ -64,6 +64,7 @@ export default function Gerenciar() {
   const [accountToDelete, setAccountToDelete] = useState<StockAccount | null>(null);
   const [accountToWithdraw, setAccountToWithdraw] = useState<StockAccount | null>(null);
   const [accountToModify, setAccountToModify] = useState<StockAccount | null>(null);
+  const [remover, setRemover] = useState("");
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedService, setSelectedService] = useState('all');
   
@@ -81,6 +82,11 @@ export default function Gerenciar() {
     return collection(firestore, "accounts");
   }, [firestore]);
   const { data: stockAccounts, isLoading: isLoadingAccounts } = useCollection<StockAccount>(accountsRef);
+  
+  const activityLogsRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, "activityLogs");
+  }, [firestore]);
 
   const settingsRef = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -104,6 +110,7 @@ export default function Gerenciar() {
 
   const handleOpenWithdrawDialog = (account: StockAccount | null) => {
     setAccountToWithdraw(account);
+    setRemover(""); // Reset remover selection
     setIsWithdrawDialogOpen(!!account);
   }
   
@@ -128,15 +135,43 @@ export default function Gerenciar() {
     });
   }
 
-  const handleWithdrawAndRemove = () => {
-    if (accountToWithdraw && firestore) {
+  const handleWithdrawAndRemove = async () => {
+    if (!accountToWithdraw || !firestore || !activityLogsRef) return;
+
+    if (!remover) {
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: "Por favor, selecione quem está removendo a conta.",
+      });
+      return;
+    }
+
+    try {
+      // Log the activity
+      await addDocumentNonBlocking(activityLogsRef, {
+        remover: remover,
+        accountEmail: accountToWithdraw.email,
+        accountService: accountToWithdraw.serviceName,
+        timestamp: serverTimestamp(),
+      });
+      
+      // Delete the account
       const docRef = doc(firestore, 'accounts', accountToWithdraw.id);
-      deleteDocumentNonBlocking(docRef);
+      await deleteDocumentNonBlocking(docRef);
+
       toast({
         title: 'Sucesso!',
-        description: `Conta de ${accountToWithdraw.serviceName} retirada do estoque.`,
+        description: `Conta de ${accountToWithdraw.serviceName} retirada do estoque por ${remover}.`,
       });
+
       handleOpenWithdrawDialog(null);
+    } catch(error) {
+       toast({
+        variant: "destructive",
+        title: 'Erro!',
+        description: `Não foi possível remover a conta.`,
+      });
     }
   }
 
@@ -273,7 +308,7 @@ export default function Gerenciar() {
             <DialogHeader>
               <DialogTitle>Retirar Conta do Estoque</DialogTitle>
               <DialogDescription>
-                Copie os dados de acesso abaixo. A conta será removida ao confirmar.
+                Copie os dados de acesso, selecione quem está removendo e confirme.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-6 py-4">
@@ -290,9 +325,22 @@ export default function Gerenciar() {
                   Copiar Mensagem
                 </Button>
 
+                <div>
+                    <Label htmlFor="remover-select">Removido por:</Label>
+                    <Select value={remover} onValueChange={setRemover}>
+                        <SelectTrigger id="remover-select" className="mt-2">
+                            <SelectValue placeholder="Selecione uma pessoa..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="Alicia">Alicia</SelectItem>
+                            <SelectItem value="Jivago">Jivago</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+
                 <Alert variant="destructive">
                   <AlertDescription>
-                   Ao clicar em "Confirmar e Remover", a conta será permanentemente apagada do seu estoque.
+                   Ao clicar em "Confirmar e Remover", a conta será permanentemente apagada do seu estoque e a ação será registrada.
                   </AlertDescription>
                 </Alert>
             </div>
@@ -315,7 +363,7 @@ export default function Gerenciar() {
               <DialogDescription>
                 Atualize os dados da conta de {accountToModify.serviceName}.
               </DialogDescription>
-            </DialogHeader>
+            </Header>
             <div className="grid gap-4 py-4">
                <div className="grid grid-cols-4 items-center gap-4">
                   <Label className="text-right">Serviço</Label>

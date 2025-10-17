@@ -56,6 +56,32 @@
           "description": "Template for the account withdrawal message. Uses placeholders like <PRODUTO>, <EMAIL>, <SENHA>."
         }
       }
+    },
+    "ActivityLog": {
+      "title": "Activity Log",
+      "type": "object",
+      "description": "Records an action taken within the app, like withdrawing an account.",
+      "properties": {
+        "remover": {
+          "type": "string",
+          "enum": ["Alicia", "Jivago"],
+          "description": "The person who performed the action."
+        },
+        "accountEmail": {
+          "type": "string",
+          "description": "The email of the account that was affected."
+        },
+        "accountService": {
+          "type": "string",
+          "description": "The service name of the account that was affected."
+        },
+        "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the action occurred."
+        }
+      },
+      "required": ["remover", "accountEmail", "accountService", "timestamp"]
     }
   },
   "auth": {
@@ -93,6 +119,16 @@
             "$ref": "#/backend/entities/AppSettings"
           },
           "description": "Stores global application settings in a single document."
+        }
+      },
+      {
+        "path": "/activityLogs/{logId}",
+        "definition": {
+          "entityName": "ActivityLog",
+          "schema": {
+            "$ref": "#/backend/entities/ActivityLog"
+          },
+          "description": "Stores a log of all account withdrawal activities."
         }
       }
     ]
