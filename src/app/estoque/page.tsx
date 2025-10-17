@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { Pencil, PlusCircle, Trash2 } from "lucide-react";
+import { PlusCircle, Trash2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -12,17 +12,6 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -33,8 +22,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection, doc } from 'firebase/firestore';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
@@ -60,12 +49,10 @@ type StockAccount = {
 
 export default function Estoque() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [isModifyDialogOpen, setIsModifyDialogOpen] = useState(false);
   const [accounts, setAccounts] = useState<AccountEntry[]>([
     { id: Date.now(), serviceId: '', email: '', password: '' }
   ]);
-  const [accountToDelete, setAccountToDelete] = useState<StockAccount | null>(null);
-  const [accountToModify, setAccountToModify] = useState<StockAccount | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
   
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -82,6 +69,10 @@ export default function Estoque() {
   }, [firestore]);
   const { data: stockAccounts, isLoading: isLoadingAccounts } = useCollection<StockAccount>(accountsRef);
 
+  const filteredAccounts = stockAccounts?.filter(account => 
+    account.serviceName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    account.email.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   const addAccountRow = () => {
     setAccounts([...accounts, { id: Date.now(), serviceId: '', email: '', password: '' }]);
@@ -100,11 +91,6 @@ export default function Estoque() {
       setAccounts([{ id: Date.now(), serviceId: '', email: '', password: '' }]);
     }
     setIsAddDialogOpen(open);
-  }
-
-  const handleOpenModifyDialog = (account: StockAccount | null) => {
-    setAccountToModify(account);
-    setIsModifyDialogOpen(!!account);
   }
 
   const handleAddAccounts = () => {
@@ -144,51 +130,17 @@ export default function Estoque() {
     handleOpenAddDialog(false);
   };
 
-  const handleDeleteAccount = () => {
-    if (accountToDelete && firestore) {
-      const docRef = doc(firestore, 'accounts', accountToDelete.id);
-      deleteDocumentNonBlocking(docRef);
-      toast({
-        title: 'Sucesso!',
-        description: 'Conta retirada do estoque.',
-      });
-      setAccountToDelete(null);
-    }
-  }
-
-  const handleUpdateAccount = () => {
-    if (!accountToModify || !firestore) return;
-
-    if(!accountToModify.email || !accountToModify.password) {
-      toast({
-        variant: "destructive",
-        title: "Erro",
-        description: "E-mail e senha não podem estar em branco.",
-      });
-      return;
-    }
-
-    const docRef = doc(firestore, 'accounts', accountToModify.id);
-    const { id, ...dataToUpdate } = accountToModify; // Don't save the id back to the document
-    
-    // Find the service name again in case the serviceId was changed, although we don't allow it in the UI
-    const service = services?.find(s => s.id === dataToUpdate.serviceId);
-    dataToUpdate.serviceName = service?.name || 'Desconhecido';
-
-    updateDocumentNonBlocking(docRef, dataToUpdate);
-
-    toast({
-      title: 'Sucesso!',
-      description: 'Conta atualizada.',
-    });
-    handleOpenModifyDialog(null);
-  }
-
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-semibold">Contas no Estoque</h2>
-        <Button onClick={() => handleOpenAddDialog(true)}>
+      <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+        <div className="w-full md:max-w-sm">
+           <Input 
+            placeholder="Pesquisar por serviço ou e-mail..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+           />
+        </div>
+        <Button onClick={() => handleOpenAddDialog(true)} className="w-full md:w-auto">
           <PlusCircle className="mr-2 h-4 w-4" />
           Adicionar Conta
         </Button>
@@ -201,49 +153,26 @@ export default function Estoque() {
               <TableHead>Serviço</TableHead>
               <TableHead>E-mail</TableHead>
               <TableHead>Senha</TableHead>
-              <TableHead className="text-right">Ações</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoadingAccounts && (
               <TableRow>
-                <TableCell colSpan={4} className="text-center">Carregando contas...</TableCell>
+                <TableCell colSpan={3} className="text-center">Carregando contas...</TableCell>
               </TableRow>
             )}
-            {!isLoadingAccounts && stockAccounts?.map(account => (
+            {!isLoadingAccounts && filteredAccounts?.map(account => (
               <TableRow key={account.id}>
                 <TableCell className="font-medium">{account.serviceName}</TableCell>
                 <TableCell>{account.email}</TableCell>
                 <TableCell className="font-mono">************</TableCell>
-                <TableCell className="text-right">
-                    <Button variant="ghost" size="icon" className="mr-2" onClick={() => handleOpenModifyDialog(account)}>
-                        <Pencil className="h-4 w-4" />
-                    </Button>
-                     <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                           <Button variant="ghost" size="icon" onClick={() => setAccountToDelete(account)}>
-                                <Trash2 className="h-4 w-4 text-destructive" />
-                           </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                            <AlertDialogHeader>
-                                <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                Essa ação não pode ser desfeita. Isso irá remover permanentemente a conta do estoque.
-                                </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel onClick={() => setAccountToDelete(null)}>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={handleDeleteAccount}>Continuar</AlertDialogAction>
-                            </AlertDialogFooter>
-                        </AlertDialogContent>
-                    </AlertDialog>
-                </TableCell>
               </TableRow>
             ))}
-            {!isLoadingAccounts && stockAccounts?.length === 0 && (
+            {!isLoadingAccounts && filteredAccounts?.length === 0 && (
                <TableRow>
-                <TableCell colSpan={4} className="text-center h-24">Nenhuma conta no estoque ainda. Adicione uma para começar.</TableCell>
+                <TableCell colSpan={3} className="text-center h-24">
+                  {stockAccounts && stockAccounts.length > 0 ? 'Nenhuma conta encontrada com sua busca.' : 'Nenhuma conta no estoque ainda. Adicione uma para começar.'}
+                </TableCell>
               </TableRow>
             )}
           </TableBody>
@@ -261,7 +190,7 @@ export default function Estoque() {
           </DialogHeader>
           <div className="flex-grow overflow-y-auto pr-6">
             <div className="grid gap-6 py-4">
-              {accounts.map((account, index) => (
+              {accounts.map((account) => (
                 <div key={account.id} className="grid gap-4 p-4 border rounded-lg relative">
                    {accounts.length > 1 && (
                       <Button 
@@ -320,56 +249,7 @@ export default function Estoque() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      
-      {/* Modify Account Dialog */}
-      {accountToModify && (
-        <Dialog open={isModifyDialogOpen} onOpenChange={(open) => !open && handleOpenModifyDialog(null)}>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>Modificar Conta</DialogTitle>
-              <DialogDescription>
-                Atualize os dados da conta de {accountToModify.serviceName}.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-               <div className="grid grid-cols-4 items-center gap-4">
-                  <Label className="text-right">Serviço</Label>
-                  <Input className="col-span-3" value={accountToModify.serviceName} disabled />
-                </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="email-modify" className="text-right">
-                  E-mail
-                </Label>
-                <Input 
-                  id="email-modify" 
-                  className="col-span-3" 
-                  value={accountToModify.email} 
-                  onChange={(e) => setAccountToModify({...accountToModify, email: e.target.value})}
-                />
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="password-modify" className="text-right">
-                  Senha
-                </Label>
-                <Input 
-                  id="password-modify" 
-                  type="password"
-                  className="col-span-3" 
-                  value={accountToModify.password} 
-                  onChange={(e) => setAccountToModify({...accountToModify, password: e.target.value})}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-               <DialogClose asChild>
-                <Button variant="outline">Cancelar</Button>
-              </DialogClose>
-              <Button type="submit" onClick={handleUpdateAccount}>Salvar Alterações</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
-
     </div>
   );
 }
+    

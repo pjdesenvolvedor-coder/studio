@@ -13,16 +13,14 @@ import {
 } from "@/components/ui/sidebar";
 import {
   LayoutGrid,
-  ArrowDownUp,
-  Pencil,
   History,
   Warehouse,
   Settings,
+  Wrench
 } from "lucide-react";
 
 import Estoque from '@/app/estoque/page';
-import Retirar from '@/app/retirar/page';
-import Modificar from '@/app/modificar/page';
+import Gerenciar from '@/app/gerenciar/page';
 import Logs from '@/app/logs/page';
 import Configuracoes from '@/app/settings/page';
 
@@ -34,10 +32,8 @@ export default function Home() {
     switch (activePage) {
       case 'estoque':
         return <Estoque />;
-      case 'retirar':
-        return <Retirar />;
-      case 'modificar':
-        return <Modificar />;
+      case 'gerenciar':
+        return <Gerenciar />;
       case 'logs':
         return <Logs />;
       case 'settings':
@@ -56,12 +52,10 @@ export default function Home() {
     switch (activePage) {
       case 'estoque':
         return 'Visualizar Estoque';
-      case 'retirar':
-        return 'Retirar Item';
-      case 'modificar':
-        return 'Modificar Item';
+      case 'gerenciar':
+        return 'Gerenciar Contas';
       case 'logs':
-        return 'Logs de Retirada';
+        return 'Logs de Atividade';
       case 'settings':
         return 'Configurações';
       default:
@@ -89,15 +83,9 @@ export default function Home() {
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton onClick={() => setActivePage('retirar')} isActive={activePage === 'retirar'}>
-                <ArrowDownUp />
-                Retirar
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton onClick={() => setActivePage('modificar')} isActive={activePage === 'modificar'}>
-                <Pencil />
-                Modificar
+              <SidebarMenuButton onClick={() => setActivePage('gerenciar')} isActive={activePage === 'gerenciar'}>
+                <Wrench />
+                Gerenciar Contas
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
@@ -143,3 +131,4 @@ export default function Home() {
     </div>
   );
 }
+    
