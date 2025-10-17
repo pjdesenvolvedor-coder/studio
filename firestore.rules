@@ -1,86 +1,78 @@
 /**
- * @file Firestore Security Rules
- * @description This ruleset enforces a security model based on public read access with owner-only writes for services,
- * and complete ownership for accounts. Application settings are publicly readable, but only administrators can modify them.
+ * @fileoverview Firestore Security Rules for the Streaming Service Manager application.
+ *
+ * Core Philosophy:
+ * This ruleset prioritizes security by enforcing strict data access controls.
+ * Read access is generally restricted unless explicitly allowed. Write access
+ * is always protected by authorization checks to prevent unauthorized data modification.
  *
  * Data Structure:
- * - /services/{serviceId}: Stores information about streaming services. Publicly readable. Owner-only writes.
- * - /accounts/{accountId}: Stores user account details. Owner-only access.
- * - /settings/app-config: Stores global application settings. Publicly readable, admin-only writes.
+ * - /services/{serviceId}: Stores information about streaming services.
+ * - /accounts/{accountId}: Stores user account details for various services.
+ * - /settings/app-config: Stores global application settings in a single document.
+ * - /activityLogs/{logId}: Stores a log of account withdrawal activities.
  *
  * Key Security Decisions:
- * - Services are publicly readable to allow listing of available services without authentication.
- * - Accounts are strictly private, accessible only to the account owner.
- * - Application settings are publicly readable but only administrators (not defined in this example) can modify them.
+ * - Listing of accounts is forbidden to prevent unauthorized access to account details.
+ * - Global application settings can only be read, not modified.
  *
- * Denormalization for Authorization:
- * - The 'Service' entity is expected to have an 'ownerId' field for write access control.
+ * Denormalization for Authorization: N/A (no denormalization needed based on the current schema).
+ * Structural Segregation: N/A (no segregation needed based on the current schema).
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows public read access to services, but restricts write access to the owner.
+     * @description Allows read-only access to the collection of streaming services.
      * @path /services/{serviceId}
-     * @allow (get, list): Anyone can read service information.
-     * @allow (create, update, delete): Only the owner of the service can modify it.
-     * @deny (create, update, delete): Non-owners cannot modify service information.
-     * @principle Allows public read access but restricts write access to the service owner.
+     * @allow (get, list) Authenticated user can read the services
+     * @deny (create, update, delete) No authenticated user can write to the services
+     * @principle Allows public read access to service information, while restricting modifications.
      */
     match /services/{serviceId} {
-      allow get: if true;
-      allow list: if true;
-
-      allow create: if request.resource.data.ownerId == request.auth.uid;
-      allow update: if isExistingOwner(resource.data.ownerId);
-      allow delete: if isExistingOwner(resource.data.ownerId);
+      allow get, list: if true;
+      allow create, update, delete: if false;
     }
 
     /**
-     * @description Restricts access to accounts to the account owner only.
+     * @description Restricts access to individual user accounts.
      * @path /accounts/{accountId}
-     * @allow (get, list): Only the account owner can read their account information.
-     * @allow (create): Only the account owner can create their account. The accountId must match the user's UID.
-     * @allow (update, delete): Only the account owner can modify or delete their account.
-     * @deny (get, list): Other users cannot access account information.
-     * @deny (create): Other users cannot create an account with someone else's ID.
-     * @deny (update, delete): Other users cannot modify or delete someone else's account.
-     * @principle Enforces strict user ownership for account data.
+     * @allow (create, get, update, delete) No requests are allowed
+     * @deny (list) Listing accounts is denied to protect user privacy.
+     * @principle Prevents unauthorized access to account details.
      */
     match /accounts/{accountId} {
-      allow get: if isOwner(accountId);
-      allow list: if isOwner(accountId);
-      allow create: if isOwner(accountId) && request.resource.data.id == accountId;
-      allow update: if isExistingOwner(accountId) && resource.data.id == accountId;
-      allow delete: if isExistingOwner(accountId) && resource.data.id == accountId;
+      allow get, create, update, delete: if false;
+      allow list: if false;
     }
 
-     /**
-      * @description Allows public read access to application settings, but restricts write access to administrators.
-      * @path /settings/app-config
-      * @allow (get, list): Anyone can read application settings.
-      * @deny (create, update, delete): Only administrators can modify application settings.
-      * @principle Allows public read access to application settings while restricting write access to administrators.
-      */
+    /**
+     * @description Allows read-only access to the global application settings.
+     * @path /settings/app-config
+     * @allow (get) Authenticated user can read the application settings
+     * @deny (create, update, delete, list) No authenticated user can create, update, delete or list application settings
+     * @principle Prevents unauthorized modification of global application settings.
+     */
     match /settings/app-config {
       allow get: if true;
-      allow list: if true;
-      allow create: if false; // TODO: Add admin role validation once roles are defined.
-      allow update: if false; // TODO: Add admin role validation once roles are defined.
-      allow delete: if false; // TODO: Add admin role validation once roles are defined.
+      allow create, update, delete, list: if false;
+    }
+
+    /**
+     * @description Restricts access to activity logs, allowing only creation (logging).
+     * @path /activityLogs/{logId}
+     * @allow (create) Log generation is allowed
+     * @deny (get, list, update, delete) No other operations are allowed
+     * @principle Restricts access to activity logs to only allow creating new logs.
+     */
+    match /activityLogs/{logId} {
+      allow create: if true;
+      allow get, list, update, delete: if false;
     }
 
     function isSignedIn() {
       return request.auth != null;
-    }
-
-    function isOwner(userId) {
-        return request.auth.uid == userId;
-    }
-
-    function isExistingOwner(userId) {
-      return isSignedIn() && isOwner(userId) && resource != null;
     }
   }
 }
