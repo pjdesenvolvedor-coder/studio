@@ -8,28 +8,28 @@ import { PlusCircle, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 export default function Configuracoes() {
-  // Mock data for accounts
-  const [accounts, setAccounts] = useState([
-    { id: '1', name: 'Conta Principal' },
-    { id: '2', name: 'Filial A' },
-    { id: '3', name: 'Filial B' },
+  // Mock data for products
+  const [products, setProducts] = useState([
+    { id: '1', name: 'Parafuso 5/16' },
+    { id: '2', name: 'Arruela 3/8' },
+    { id: '3', name: 'Porca M12' },
   ]);
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Gerenciar Contas</CardTitle>
+        <CardTitle>Gerenciar Produtos</CardTitle>
         <CardDescription>
-          Adicione ou remova as contas que serão usadas para organizar seu estoque.
+          Adicione ou remova os produtos que podem ser controlados no estoque.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-8">
         <div className="space-y-4">
-            <h3 className="text-lg font-medium">Adicionar Nova Conta</h3>
+            <h3 className="text-lg font-medium">Adicionar Novo Produto</h3>
             <div className="flex items-end gap-4">
               <div className="flex-grow space-y-2">
-                <Label htmlFor="new-account-name">Nome da Conta</Label>
-                <Input id="new-account-name" placeholder="Ex: Matriz" />
+                <Label htmlFor="new-product-name">Nome do Produto</Label>
+                <Input id="new-product-name" placeholder="Ex: Parafuso Sextavado 1/4" />
               </div>
               <Button>
                   <PlusCircle className="mr-2 h-4 w-4" />
@@ -38,11 +38,11 @@ export default function Configuracoes() {
             </div>
         </div>
         <div className="space-y-4">
-            <h3 className="text-lg font-medium">Contas Existentes</h3>
+            <h3 className="text-lg font-medium">Produtos Existentes</h3>
             <ul className="space-y-2">
-                {accounts.map(account => (
-                    <li key={account.id} className="flex items-center justify-between p-3 border rounded-md">
-                        <span className="font-semibold">{account.name}</span>
+                {products.map(product => (
+                    <li key={product.id} className="flex items-center justify-between p-3 border rounded-md">
+                        <span className="font-semibold">{product.name}</span>
                         <Button variant="ghost" size="icon">
                             <Trash2 className="h-4 w-4 text-destructive"/>
                         </Button>

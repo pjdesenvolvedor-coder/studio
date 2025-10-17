@@ -14,9 +14,22 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function Estoque() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  // Mock data for products, assuming they would be fetched from a database
+  const [products] = useState([
+    { id: '1', name: 'Parafuso 5/16' },
+    { id: '2', name: 'Arruela 3/8' },
+    { id: '3', name: 'Porca M12' },
+  ]);
 
   return (
     <div>
@@ -38,7 +51,7 @@ export default function Estoque() {
           <DialogHeader>
             <DialogTitle>Adicionar Novo Item ao Estoque</DialogTitle>
             <DialogDescription>
-              Para adicionar um item, por favor, autentique-se com seu e-mail e senha.
+              Preencha os dados para adicionar um novo item.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -55,10 +68,21 @@ export default function Estoque() {
               <Input id="password" type="password" placeholder="********" className="col-span-3" />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="item-name" className="text-right">
-                Nome
+              <Label htmlFor="product" className="text-right">
+                Produto
               </Label>
-              <Input id="item-name" placeholder="Ex: Parafuso 5/16" className="col-span-3" />
+              <Select>
+                <SelectTrigger className="col-span-3">
+                  <SelectValue placeholder="Selecione um produto" />
+                </SelectTrigger>
+                <SelectContent>
+                  {products.map((product) => (
+                    <SelectItem key={product.id} value={product.id}>
+                      {product.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="quantity" className="text-right">
