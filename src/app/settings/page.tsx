@@ -4,20 +4,27 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusCircle, Trash2 } from "lucide-react";
-import { useState } from "react";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { addDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { PlusCircle, Save, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useCollection, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
+import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { collection, doc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
+import { Textarea } from "@/components/ui/textarea";
+import { Separator } from "@/components/ui/separator";
 
 type Service = {
   id: string;
   name: string;
 };
 
+type AppSettings = {
+  withdrawMessageTemplate?: string;
+};
+
 export default function Configuracoes() {
   const [newServiceName, setNewServiceName] = useState("");
+  const [withdrawTemplate, setWithdrawTemplate] = useState("");
   const firestore = useFirestore();
   const { toast } = useToast();
 
@@ -27,6 +34,20 @@ export default function Configuracoes() {
   }, [firestore]);
 
   const { data: services, isLoading } = useCollection<Service>(servicesRef);
+
+  const settingsRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return doc(firestore, "settings", "app-config");
+  }, [firestore]);
+  const { data: appSettings, isLoading: isLoadingSettings } = useDoc<AppSettings>(settingsRef);
+
+  useEffect(() => {
+    if (appSettings?.withdrawMessageTemplate) {
+      setWithdrawTemplate(appSettings.withdrawMessageTemplate);
+    } else if (!isLoadingSettings) {
+      setWithdrawTemplate(`🔴 <PRODUTO> Acesso🔴\n\n> ✉️ Email: <EMAIL>\n> 🔑 Senha: <SENHA>\n\n🚨 *Proibido altera senha da conta ou dos perfis* 🚨`);
+    }
+  }, [appSettings, isLoadingSettings]);
 
   const handleAddService = () => {
     if (!newServiceName.trim()) {
@@ -57,19 +78,34 @@ export default function Configuracoes() {
       });
     }
   };
+  
+  const handleSaveSettings = () => {
+    if (settingsRef) {
+      setDocumentNonBlocking(settingsRef, { withdrawMessageTemplate: withdrawTemplate }, { merge: true });
+      toast({
+        title: "Sucesso!",
+        description: "Configurações salvas.",
+      });
+    }
+  };
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Gerenciar Serviços</CardTitle>
+        <CardTitle>Configurações Gerais</CardTitle>
         <CardDescription>
-          Adicione ou remova os serviços de streaming que você deseja gerenciar.
+          Gerencie os serviços e templates do seu aplicativo.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-8">
+
+        {/* Gerenciar Serviços */}
         <div className="space-y-4">
-            <h3 className="text-lg font-medium">Adicionar Novo Serviço</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+            <h3 className="text-lg font-medium">Gerenciar Serviços</h3>
+            <CardDescription>
+              Adicione ou remova os serviços de streaming que você deseja gerenciar.
+            </CardDescription>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end pt-2">
               <div className="space-y-2">
                 <Label htmlFor="new-service-name">Nome do Serviço</Label>
                 <Input 
@@ -81,12 +117,11 @@ export default function Configuracoes() {
               </div>
               <Button className="md:w-fit" onClick={handleAddService}>
                   <PlusCircle className="mr-2 h-4 w-4" />
-                  Adicionar
+                  Adicionar Serviço
               </Button>
             </div>
-        </div>
-        <div className="space-y-4">
-            <h3 className="text-lg font-medium">Serviços Existentes</h3>
+       
+            <h3 className="text-md font-medium pt-4">Serviços Existentes</h3>
             {isLoading && <p>Carregando serviços...</p>}
             <ul className="space-y-2">
                 {services?.map(service => (
@@ -104,6 +139,34 @@ export default function Configuracoes() {
                  )}
             </ul>
         </div>
+
+        <Separator />
+
+        {/* Template da Mensagem */}
+        <div className="space-y-4">
+          <h3 className="text-lg font-medium">Template da Mensagem de Retirada</h3>
+           <CardDescription>
+              Personalize a mensagem que será copiada ao retirar uma conta. Use as tags{' '}
+              <code className="relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold">&lt;PRODUTO&gt;</code>,{' '}
+              <code className="relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold">&lt;EMAIL&gt;</code>, e{' '}
+              <code className="relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold">&lt;SENHA&gt;</code>{' '}
+              para inserir os dados da conta automaticamente.
+            </CardDescription>
+          <div className="space-y-2 pt-2">
+             <Textarea 
+                placeholder="Digite seu template aqui..."
+                className="min-h-[150px] font-mono text-xs"
+                value={withdrawTemplate}
+                onChange={(e) => setWithdrawTemplate(e.target.value)}
+                disabled={isLoadingSettings}
+             />
+          </div>
+          <Button onClick={handleSaveSettings}>
+            <Save className="mr-2 h-4 w-4" />
+            Salvar Template
+          </Button>
+        </div>
+
       </CardContent>
     </Card>
   );

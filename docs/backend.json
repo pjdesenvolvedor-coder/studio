@@ -45,6 +45,17 @@
         "email",
         "password"
       ]
+    },
+    "AppSettings": {
+      "title": "Application Settings",
+      "type": "object",
+      "description": "Stores global settings for the application.",
+      "properties": {
+        "withdrawMessageTemplate": {
+          "type": "string",
+          "description": "Template for the account withdrawal message. Uses placeholders like <PRODUTO>, <EMAIL>, <SENHA>."
+        }
+      }
     }
   },
   "auth": {
@@ -72,6 +83,16 @@
             "$ref": "#/backend/entities/Account"
           },
           "description": "Stores individual user accounts for various services."
+        }
+      },
+      {
+        "path": "/settings/app-config",
+        "definition": {
+          "entityName": "AppSettings",
+          "schema": {
+            "$ref": "#/backend/entities/AppSettings"
+          },
+          "description": "Stores global application settings in a single document."
         }
       }
     ]

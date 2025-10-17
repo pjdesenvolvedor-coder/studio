@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
-import { Pencil, Trash2, ArrowDownCircle, ClipboardCopy, AlertTriangle } from "lucide-react";
+import { Pencil, Trash2, ArrowDownCircle, ClipboardCopy } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -26,7 +26,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { collection, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
@@ -38,8 +38,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Separator } from '@/components/ui/separator';
-
 
 type Service = {
   id: string;
@@ -53,6 +51,11 @@ type StockAccount = {
   email: string;
   password: string;
 }
+
+type AppSettings = {
+  withdrawMessageTemplate?: string;
+};
+
 
 export default function Gerenciar() {
   const [isModifyDialogOpen, setIsModifyDialogOpen] = useState(false);
@@ -78,6 +81,12 @@ export default function Gerenciar() {
   }, [firestore]);
   const { data: stockAccounts, isLoading: isLoadingAccounts } = useCollection<StockAccount>(accountsRef);
 
+  const settingsRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return doc(firestore, "settings", "app-config");
+  }, [firestore]);
+  const { data: appSettings } = useDoc<AppSettings>(settingsRef);
+
   const filteredAccounts = stockAccounts?.filter(account => {
     const matchesService = selectedService === 'all' || account.serviceId === selectedService;
     const matchesSearch = 
@@ -99,7 +108,14 @@ export default function Gerenciar() {
   
   const getWithdrawMessage = (account: StockAccount | null) => {
     if (!account) return "";
-    return `🔴 ${account.serviceName.toUpperCase()} Acesso🔴\n\n> ✉️ Email: ${account.email}\n> 🔑 Senha: ${account.password}\n\n🚨 *Proibido altera senha da conta ou dos perfis* 🚨`;
+    
+    const defaultTemplate = `🔴 <PRODUTO> Acesso🔴\n\n> ✉️ Email: <EMAIL>\n> 🔑 Senha: <SENHA>\n\n🚨 *Proibido altera senha da conta ou dos perfis* 🚨`;
+    const template = appSettings?.withdrawMessageTemplate || defaultTemplate;
+
+    return template
+      .replace(/<PRODUTO>/g, account.serviceName.toUpperCase())
+      .replace(/<EMAIL>/g, account.email)
+      .replace(/<SENHA>/g, account.password);
   }
 
   const handleCopyToClipboard = () => {
