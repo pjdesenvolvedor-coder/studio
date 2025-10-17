@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { Pencil, Trash2, MinusCircle } from "lucide-react";
+import { Pencil, Trash2, ArrowDownCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -181,7 +181,7 @@ export default function Gerenciar() {
                         <AlertDialogTrigger asChild>
                           <>
                            <Button variant="ghost" size="icon" onClick={() => setAccountToDelete(account)}>
-                                <MinusCircle className="h-5 w-5 text-yellow-500 animate-pulse drop-shadow-[0_0_8px_rgba(234,179,8,0.8)]" />
+                                <ArrowDownCircle className="h-5 w-5 text-yellow-500 animate-pulse drop-shadow-[0_0_8px_rgba(234,179,8,0.8)]" />
                            </Button>
                            <Button variant="ghost" size="icon" onClick={() => setAccountToDelete(account)}>
                                 <Trash2 className="h-4 w-4 text-destructive" />
