@@ -28,7 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection, doc, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, serverTimestamp, addDoc, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
@@ -149,7 +149,7 @@ export default function Gerenciar() {
 
     try {
       // Log the activity
-      await addDocumentNonBlocking(activityLogsRef, {
+      await addDoc(activityLogsRef, {
         remover: remover,
         accountEmail: accountToWithdraw.email,
         accountService: accountToWithdraw.serviceName,
@@ -158,7 +158,7 @@ export default function Gerenciar() {
       
       // Delete the account
       const docRef = doc(firestore, 'accounts', accountToWithdraw.id);
-      await deleteDocumentNonBlocking(docRef);
+      await deleteDoc(docRef);
 
       toast({
         title: 'Sucesso!',
@@ -363,7 +363,7 @@ export default function Gerenciar() {
               <DialogDescription>
                 Atualize os dados da conta de {accountToModify.serviceName}.
               </DialogDescription>
-            </Header>
+            </DialogHeader>
             <div className="grid gap-4 py-4">
                <div className="grid grid-cols-4 items-center gap-4">
                   <Label className="text-right">Serviço</Label>
