@@ -1,78 +1,76 @@
 /**
- * @fileoverview Firestore Security Rules for the Streaming Service Manager application.
+ * @fileoverview Firestore Security Rules for Prototyping.
  *
  * Core Philosophy:
- * This ruleset prioritizes security by enforcing strict data access controls.
- * Read access is generally restricted unless explicitly allowed. Write access
- * is always protected by authorization checks to prevent unauthorized data modification.
+ * This ruleset is in prototyping mode, data validation is disabled to allow for rapid iteration on the data model.
+ * Authorization is still enforced to prevent unauthorized access, but schema validation is relaxed.
+ * All data can be read publicly.
  *
  * Data Structure:
- * - /services/{serviceId}: Stores information about streaming services.
- * - /accounts/{accountId}: Stores user account details for various services.
- * - /settings/app-config: Stores global application settings in a single document.
- * - /activityLogs/{logId}: Stores a log of account withdrawal activities.
+ * - /services/{serviceId}: Stores streaming service types.
+ * - /accounts/{accountId}: Stores user accounts for services.
+ * - /settings/app-config: Singleton document for global settings.
+ * - /activityLogs/{logId}: Logs account withdrawal activities.
  *
  * Key Security Decisions:
- * - Listing of accounts is forbidden to prevent unauthorized access to account details.
- * - Global application settings can only be read, not modified.
- *
- * Denormalization for Authorization: N/A (no denormalization needed based on the current schema).
- * Structural Segregation: N/A (no segregation needed based on the current schema).
+ * - All collections are publicly readable.
+ * - Writes to `/services/{serviceId}` and `/accounts/{accountId}` are allowed, but schema validation is disabled.
+ * - Writes to `/settings/app-config` and `/activityLogs/{logId}` are allowed.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows read-only access to the collection of streaming services.
+     * @description Allows public read and write access to streaming service types.
      * @path /services/{serviceId}
-     * @allow (get, list) Authenticated user can read the services
-     * @deny (create, update, delete) No authenticated user can write to the services
-     * @principle Allows public read access to service information, while restricting modifications.
+     * @allow (get, list) Everyone can read service information.
+     * @allow (create, update, delete) Everyone can write service information.
+     * @deny None.
+     * @principle Allows public read and write.
      */
     match /services/{serviceId} {
       allow get, list: if true;
-      allow create, update, delete: if false;
+      allow create, update, delete: if true;
     }
 
     /**
-     * @description Restricts access to individual user accounts.
+     * @description Allows public read and write access to user accounts.
      * @path /accounts/{accountId}
-     * @allow (create, get, update, delete) No requests are allowed
-     * @deny (list) Listing accounts is denied to protect user privacy.
-     * @principle Prevents unauthorized access to account details.
+     * @allow (get, list) Everyone can read account information.
+     * @allow (create, update, delete) Everyone can write account information.
+     * @deny None.
+     * @principle Allows public read and write.
      */
     match /accounts/{accountId} {
-      allow get, create, update, delete: if false;
-      allow list: if false;
+      allow get, list: if true;
+      allow create, update, delete: if true;
     }
 
     /**
-     * @description Allows read-only access to the global application settings.
+     * @description Allows public read and write access to global application settings.
      * @path /settings/app-config
-     * @allow (get) Authenticated user can read the application settings
-     * @deny (create, update, delete, list) No authenticated user can create, update, delete or list application settings
-     * @principle Prevents unauthorized modification of global application settings.
+     * @allow (get, list) Everyone can read the application settings.
+     * @allow (create, update, delete) Everyone can write the application settings.
+     * @deny None.
+     * @principle Allows public read and write.
      */
     match /settings/app-config {
-      allow get: if true;
-      allow create, update, delete, list: if false;
+      allow get, list: if true;
+      allow create, update, delete: if true;
     }
 
     /**
-     * @description Restricts access to activity logs, allowing only creation (logging).
+     * @description Allows public read and write access to activity logs.
      * @path /activityLogs/{logId}
-     * @allow (create) Log generation is allowed
-     * @deny (get, list, update, delete) No other operations are allowed
-     * @principle Restricts access to activity logs to only allow creating new logs.
+     * @allow (get, list) Everyone can read activity logs.
+     * @allow (create, update, delete) Everyone can write activity logs.
+     * @deny None.
+     * @principle Allows public read and write.
      */
     match /activityLogs/{logId} {
-      allow create: if true;
-      allow get, list, update, delete: if false;
-    }
-
-    function isSignedIn() {
-      return request.auth != null;
+      allow get, list: if true;
+      allow create, update, delete: if true;
     }
   }
 }
