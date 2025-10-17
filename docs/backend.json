@@ -1,0 +1,71 @@
+{
+  "entities": {
+    "Subscription": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Subscription",
+      "type": "object",
+      "description": "Represents a subscription managed within the application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Subscription entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the subscription service (e.g., Netflix, Spotify)."
+        },
+        "cost": {
+          "type": "number",
+          "description": "The cost of the subscription per billing cycle.",
+          "format": "float"
+        },
+        "renewalDate": {
+          "type": "string",
+          "description": "The date when the subscription is due for renewal.",
+          "format": "date-time"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Any additional notes or details about the subscription."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "cost",
+        "renewalDate"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}/subscriptions/{subscriptionId}",
+        "definition": {
+          "entityName": "Subscription",
+          "schema": {
+            "$ref": "#/backend/entities/Subscription"
+          },
+          "description": "Stores subscription data for each user. Only the authenticated user (userId) can access data within their own /users/{userId}/subscriptions collection. Path-based ownership ensures Authorization Independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "subscriptionId",
+              "description": "The unique identifier of the subscription."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to store and manage subscription data for users. It leverages path-based ownership to ensure data privacy and simplifies security rules. Specifically, each user has their own collection of subscriptions, ensuring that only the user can access their subscription data. This design enforces authorization independence as access control depends only on the user's ID and does not require checking any parent document properties. The structure also supports simple `list` operations since each collection contains only data relevant to a specific user (QAPs)."
+  }
+}

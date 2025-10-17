@@ -1,0 +1,77 @@
+/**
+ * @fileoverview Firestore Security Rules for Subscription Management App.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model, ensuring that each user can only access their own subscription data.
+ *
+ * Data Structure:
+ * All subscription data is nested under /users/{userId}/subscriptions/{subscriptionId}.
+ *
+ * Key Security Decisions:
+ * - Users can only manage their own subscriptions.
+ * - Subscriptions are private to the user and not publicly listable.
+ * - Data validation is relaxed during the prototyping phase to allow for rapid schema iteration.
+ *
+ * Denormalization for Authorization:
+ * The `subscriptionId` and `userId` are embedded within the document path, eliminating the need for additional reads to verify ownership.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Secures the /users/{userId}/subscriptions/{subscriptionId} collection.
+     * @path /users/{userId}/subscriptions/{subscriptionId}
+     * @allow (create) - Allows a user to create a new subscription under their user ID if the subscription ID matches the document ID and user ID matches the user ID in the path.
+     * @allow (get) - Allows a user to read their own subscription data.
+     * @allow (list) - Allows a user to list their own subscriptions.
+     * @allow (update) - Allows a user to update their own subscription data.
+     * @allow (delete) - Allows a user to delete their own subscription data.
+     * @deny (create) - Denies creation if the user ID in the path does not match the authenticated user's ID.
+     * @deny (get) - Denies read access to another user's subscription data.
+     * @deny (list) - Denies listing of another user's subscriptions.
+     * @deny (update) - Denies updates to another user's subscription data.
+     * @deny (delete) - Denies deletion of another user's subscription data.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/subscriptions/{subscriptionId} {
+      // Helper function to check if the user is signed in
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Helper function to check if the user is the owner of the resource
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      //Helper function to check if the user is the existing owner of the resource
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+      
+      // Helper function to validate the subscription ID matches the document ID
+      function isValidSubscriptionId(subscriptionId) {
+        return request.resource.data.id == subscriptionId;
+      }
+        
+      // Helper function to validate that the userId in the path matches the userId in the data
+      function isValidUserId(userId) {
+        return request.resource.data.id == userId;
+      }
+
+      // Allow reads
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+
+      // Allow creates
+      allow create: if isSignedIn() && isOwner(userId) && isValidSubscriptionId(subscriptionId);
+
+      // Allow updates
+      allow update: if isExistingOwner(userId);
+
+      // Allow deletes
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}
