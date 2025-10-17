@@ -158,7 +158,7 @@ export default function Gerenciar() {
       description: 'Conta atualizada.',
     });
     handleOpenModifyDialog(null);
-  }
+  };
 
   return (
     <div>
@@ -224,7 +224,7 @@ export default function Gerenciar() {
                             <AlertDialogHeader>
                                 <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                Essa ação não pode ser desfeita. Isso irá remover permanentemente a conta do estoque, sem a opção de copiar os dados.
+                                Essa ação não pode ser desfeita. Isso irá remover permanentemente a conta do estoque.
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
