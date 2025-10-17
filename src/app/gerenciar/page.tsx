@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2, MinusCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -127,7 +127,7 @@ export default function Gerenciar() {
   }
 
   return (
-    <div>
+    <div className="p-8">
         <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
           <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
             <Input 
@@ -179,9 +179,14 @@ export default function Gerenciar() {
                     </Button>
                      <AlertDialog>
                         <AlertDialogTrigger asChild>
+                          <>
+                           <Button variant="ghost" size="icon" onClick={() => setAccountToDelete(account)}>
+                                <MinusCircle className="h-5 w-5 text-yellow-500 animate-pulse drop-shadow-[0_0_8px_rgba(234,179,8,0.8)]" />
+                           </Button>
                            <Button variant="ghost" size="icon" onClick={() => setAccountToDelete(account)}>
                                 <Trash2 className="h-4 w-4 text-destructive" />
                            </Button>
+                          </>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                             <AlertDialogHeader>
