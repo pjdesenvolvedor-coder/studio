@@ -1,30 +1,30 @@
 /**
- * @fileoverview Firestore Security Rules for the prototype application.
+ * @fileoverview Firestore Security Rules for the Streaming Account Manager App.
  *
  * Core Philosophy:
- * This ruleset prioritizes security and enforces strict access control. All
- * write operations are protected, and data access is carefully managed.
+ * This ruleset prioritizes security by enforcing strict access control to user accounts.
+ * All account data is private and only accessible to authenticated users.
+ * Services are treated as public and read-only for all users.
  *
  * Data Structure:
- * - /services/{serviceId}: Stores a list of publicly available streaming services.
- * - /accounts/{accountId}: Stores user account information.
+ * - /services/{serviceId}: Stores public information about available streaming services.
+ * - /accounts/{accountId}: Stores private user account details.
  *
  * Key Security Decisions:
- * - Listing of the `/services` collection is allowed, assuming this is a
- *   relatively static list of available services.
- * - All write operations on `/services` and `/accounts` are disallowed for all users.
- *
+ * - Accounts are not listable. This prevents unauthorized discovery of account IDs.
+ * - Services are publicly readable but not writable. This allows all users to see the available services.
+ * - The application uses anonymous authentication, meaning all users have a UID after signing in as guest.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows read-only access to the list of available services.
+     * @description Allows anyone to read service information, but restricts write access.
      * @path /services/{serviceId}
-     * @allow (get, list) Any user can read service data.
-     * @deny (create, update, delete) No user can modify service data.
-     * @principle Allows public read access to the services collection.
+     * @allow (get, list) - Any user can retrieve a service.
+     * @deny (create, update, delete) - No user can create, update, or delete a service.
+     * @principle Public read, no writes.
      */
     match /services/{serviceId} {
       allow get, list: if true;
@@ -32,14 +32,27 @@ service cloud.firestore {
     }
 
     /**
-     * @description Restricts access to user account information. No user can create, get, update or delete user accounts.
+     * @description Restricts access to accounts. Accounts are not listable.
      * @path /accounts/{accountId}
-     * @allow (create, get, update, delete) No user can manage accounts.
-     * @deny (create, get, update, delete) All users are denied access.
-     * @principle Denies all access to the accounts collection.
+     * @allow (get) - Any authenticated user can get an account
+     * @deny (list) - No user can list accounts. This prevents unauthorized account discovery.
+     * @deny (create, update, delete) - No user can create, update, or delete accounts.
+     * @principle Prevents listing of accounts.
      */
     match /accounts/{accountId} {
-      allow get, list, create, update, delete: if false;
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // ---- Helper functions ----
+
+    /**
+     * @description Checks if the user is signed in.
+     * @return {bool} True if the user is signed in, false otherwise.
+     */
+    function isSignedIn() {
+      return request.auth != null;
     }
 
   }
