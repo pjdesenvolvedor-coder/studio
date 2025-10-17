@@ -1,5 +1,6 @@
 "use client";
 
+import React, { useState } from 'react';
 import {
   Sidebar,
   SidebarContent,
@@ -16,9 +17,58 @@ import {
   Pencil,
   History,
   Warehouse,
+  Settings,
 } from "lucide-react";
 
+import Estoque from '@/app/estoque/page';
+import Retirar from '@/app/retirar/page';
+import Modificar from '@/app/modificar/page';
+import Logs from '@/app/logs/page';
+import Configuracoes from '@/app/settings/page';
+
+
 export default function Home() {
+  const [activePage, setActivePage] = useState('estoque');
+
+  const renderPage = () => {
+    switch (activePage) {
+      case 'estoque':
+        return <Estoque />;
+      case 'retirar':
+        return <Retirar />;
+      case 'modificar':
+        return <Modificar />;
+      case 'logs':
+        return <Logs />;
+      case 'settings':
+        return <Configuracoes />;
+      default:
+        return (
+          <div className="text-center">
+            <h2 className="text-2xl font-semibold mb-4">Bem-vindo!</h2>
+            <p className="text-muted-foreground">Selecione uma opção no menu lateral para começar.</p>
+          </div>
+        );
+    }
+  };
+
+  const getPageTitle = () => {
+    switch (activePage) {
+      case 'estoque':
+        return 'Visualizar Estoque';
+      case 'retirar':
+        return 'Retirar Item';
+      case 'modificar':
+        return 'Modificar Item';
+      case 'logs':
+        return 'Logs de Retirada';
+      case 'settings':
+        return 'Configurações';
+      default:
+        return 'Controle de Estoque';
+    }
+  }
+
   return (
     <div className="flex min-h-screen">
       <Sidebar>
@@ -33,27 +83,33 @@ export default function Home() {
         <SidebarContent>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton href="#" isActive>
+              <SidebarMenuButton onClick={() => setActivePage('estoque')} isActive={activePage === 'estoque'}>
                 <LayoutGrid />
                 Visualizar estoque
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="#">
+              <SidebarMenuButton onClick={() => setActivePage('retirar')} isActive={activePage === 'retirar'}>
                 <ArrowDownUp />
                 Retirar
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="#">
+              <SidebarMenuButton onClick={() => setActivePage('modificar')} isActive={activePage === 'modificar'}>
                 <Pencil />
                 Modificar
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="#">
+              <SidebarMenuButton onClick={() => setActivePage('logs')} isActive={activePage === 'logs'}>
                 <History />
                 Logs
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton onClick={() => setActivePage('settings')} isActive={activePage === 'settings'}>
+                <Settings />
+                Configurações
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -67,7 +123,7 @@ export default function Home() {
               <div className="flex items-center gap-4">
                 <SidebarTrigger className="md:hidden" />
                 <h1 className="text-2xl sm:text-3xl font-bold text-primary font-headline tracking-tight">
-                  Controle de Estoque
+                  {getPageTitle()}
                 </h1>
               </div>
             </div>
@@ -75,11 +131,7 @@ export default function Home() {
         </header>
 
         <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          {/* O conteúdo da página selecionada no menu aparecerá aqui */}
-          <div className="text-center">
-            <h2 className="text-2xl font-semibold mb-4">Bem-vindo!</h2>
-            <p className="text-muted-foreground">Selecione uma opção no menu lateral para começar.</p>
-          </div>
+          {renderPage()}
         </main>
 
         <footer className="py-4 border-t mt-auto">
