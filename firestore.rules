@@ -1,71 +1,73 @@
 /**
- * @fileoverview Firestore Security Rules for Prototyping.
- *
- * Core Philosophy:
- * This ruleset is for rapid prototyping and prioritizes strict authorization over complete data validation.
- * All documents are accessible only with authentication.
+ * @file Firestore Security Rules
+ * @description This ruleset defines access control for the Firestore database, implementing a role-based access control for application settings, and open access to services and accounts.
  *
  * Data Structure:
- * - /services/{serviceId}: Stores streaming service types.
- * - /accounts/{accountId}: Stores user accounts for the services.
- * - /settings/app-config: Stores global settings in a single document.
+ * - /services/{serviceId}: Stores service information. Publicly readable.
+ * - /accounts/{accountId}: Stores account information. Publicly readable.
+ * - /settings/app-config: Stores application-wide settings.
  *
  * Key Security Decisions:
- * - All write operations are forbidden.
- * - All read operations are allowed for authenticated users.
- * - Data validation is not enforced to allow rapid iteration of the schema.
+ * - Open read access to /services and /accounts to allow for easy data fetching.
+ * - Restrict write access to /settings/app-config to authenticated users only, although there are no user roles to further restrict access..
+ *
+ * Denormalization for Authorization: N/A - No denormalization is needed for this ruleset.
+ * Structural Segregation: N/A - No structural segregation is needed for this ruleset.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to the streaming services.
+     * @description Grants open read access to service information and denies all write operations.
      * @path /services/{serviceId}
-     * @allow (get, list): Authenticated user can read service data.
-     * @deny (create, update, delete): No one can create, update, or delete service data.
-     * @principle: Denies write access to all users.
+     * @allow (get, list): Any user can read service information.
+     * @deny (create, update, delete): No user can create, update, or delete service information.
+     * @principle Allows any user to read, but no one to modify service information.
      */
     match /services/{serviceId} {
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
+      allow get: if true;
+      allow list: if true;
       allow create: if false;
       allow update: if false;
       allow delete: if false;
     }
 
     /**
-     * @description Controls access to the user accounts.
+     * @description Grants open read access to account information and denies all write operations.
      * @path /accounts/{accountId}
-     * @allow (get, list): Authenticated user can read account data.
-     * @deny (create, update, delete): No one can create, update, or delete account data.
-     * @principle: Denies write access to all users.
+     * @allow (get, list): Any user can read account information.
+     * @deny (create, update, delete): No user can create, update, or delete account information.
+     * @principle Allows any user to read, but no one to modify account information.
      */
     match /accounts/{accountId} {
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
+      allow get: if true;
+      allow list: if true;
       allow create: if false;
       allow update: if false;
       allow delete: if false;
     }
 
     /**
-     * @description Controls access to the application settings.
+     * @description Restricts write access to the app-config document to only authenticated users.
      * @path /settings/app-config
-     * @allow (get): Authenticated user can read the app config.
-     * @deny (list, create, update, delete): No one can list, create, update, or delete the app config.
-     * @principle: Read-only access for authenticated users.
+     * @allow (get): Any user can read the app config.
+     * @allow (update): Authenticated user can update the app config.
+     * @allow (create, delete): No user can create or delete the app config.
+     * @deny (update): Unauthenticated user cannot update the app config.
+     * @principle Only authenticated users can modify application settings.
      */
     match /settings/app-config {
-      allow get: if isSignedIn();
-      allow list: if false;
+      allow get: if true;
       allow create: if false;
-      allow update: if false;
+      allow update: if isSignedIn();
       allow delete: if false;
+      allow list: if false;
     }
+  }
 
-    function isSignedIn() {
-      return request.auth != null;
-    }
+  // Helper function to determine if a user is signed in.
+  function isSignedIn() {
+    return request.auth != null;
   }
 }
