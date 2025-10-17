@@ -1,72 +1,62 @@
 /**
  * @file Firestore Security Rules
- * @version 2
- *
- * @description This ruleset defines access control for a streaming service account management application.
- *
- * Core Philosophy:
- * The ruleset enforces a combination of public read access for some collections (e.g., 'services') and
- * restricted write access based on ownership or administrative privilege. The 'settings/app-config'
- * document is secured with a placeholder rule due to the lack of defined ownership and is intended for administrative access.
+ * @description This ruleset enforces a basic security model. All read access is public. Write access to services, accounts, and settings is completely denied.
  *
  * Data Structure:
- * - /services/{serviceId}: Stores information about streaming services (e.g., Netflix).
- * - /accounts/{accountId}: Stores user account details for the streaming services.
- * - /settings/app-config: Stores global settings for the application in a single document.
+ * - /services/{serviceId}: Stores service information.
+ * - /accounts/{accountId}: Stores user account details.
+ * - /settings/app-config: Stores global application settings.
  *
  * Key Security Decisions:
- * - Public read access to the 'services' collection allows all users to see available service types.
- * - The 'settings/app-config' document requires administrative access but lacks a specified owner. This is marked with a TODO rule.
- *
- *
+ * - Public Read Access: All read operations (`get`, `list`) are allowed for all users.
+ * - No Write Access: All write operations (`create`, `update`, `delete`) are denied.
+ * - No Authentication Required: This ruleset does not leverage authentication.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows anyone to read the list of available services. Write access is denied.
+     * @description Allows anyone to read service data. Denies all write operations.
      * @path /services/{serviceId}
-     * @allow (get, list): if true
-     * @deny (create, update, delete): if false
-     * @principle Grants public read access to service information.
+     * @allow (get, list) - Any user can read service data.
+     * @deny (create, update, delete) - No one can create, update, or delete service data.
+     * @principle Public read, no writes.
      */
     match /services/{serviceId} {
-      allow get: if true;
-      allow list: if true;
+      allow get, list: if true;
       allow create: if false;
       allow update: if false;
       allow delete: if false;
     }
 
     /**
-     * @description Allows anyone to read and list account but not create update or delete them.
+     * @description Allows anyone to read account data. Denies all write operations.
      * @path /accounts/{accountId}
-     * @allow (get, list): if true
-     * @deny (create, update, delete): if false
-     * @principle Grants public read access to account information.
+     * @allow (get, list) - Any user can read account data.
+     * @deny (create, update, delete) - No one can create, update, or delete account data.
+     * @principle Public read, no writes.
      */
     match /accounts/{accountId} {
-      allow get: if true;
-      allow list: if true;
+      allow get, list: if true;
       allow create: if false;
       allow update: if false;
       allow delete: if false;
     }
 
     /**
-     * @description Stores global application settings in a single document.
+     * @description Allows anyone to read the application settings. Denies all write operations.
      * @path /settings/app-config
-     * @allow (get): if true
-     * @deny (create, update, delete): if false
-     * @principle Restricts write access to the settings document due to lack of defined ownership.
+     * @allow (get) - Any user can read the application settings.
+     * @deny (create, update, delete) - No one can create, update, or delete the application settings.
+     * @principle Public read, no writes.
      */
     match /settings/app-config {
       allow get: if true;
-      allow create: if false;
-      allow update: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
-      allow delete: if false;
       allow list: if false;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
     }
   }
 }
