@@ -38,6 +38,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Terminal } from 'lucide-react';
 
 type Service = {
   id: string;
@@ -127,27 +128,45 @@ export default function Gerenciar() {
     });
   }
 
-  const handleWithdrawAndRemove = () => {
+  const handleWithdrawAndRemove = async () => {
     if (accountToWithdraw && firestore) {
       const docRef = doc(firestore, 'accounts', accountToWithdraw.id);
-      deleteDocumentNonBlocking(docRef);
-      toast({
-        title: 'Sucesso!',
-        description: `Conta de ${accountToWithdraw.serviceName} retirada do estoque.`,
-      });
-      handleOpenWithdrawDialog(null);
+      try {
+        await deleteDocumentNonBlocking(docRef);
+        toast({
+          title: 'Sucesso!',
+          description: `Conta de ${accountToWithdraw.serviceName} retirada do estoque.`,
+        });
+        handleOpenWithdrawDialog(null);
+      } catch (error) {
+        console.error("Error removing document: ", error);
+        toast({
+          variant: "destructive",
+          title: "Erro ao remover",
+          description: "Não foi possível remover a conta do estoque.",
+        });
+      }
     }
   }
 
-  const handleDeleteAccount = () => {
+  const handleDeleteAccount = async () => {
     if (accountToDelete && firestore) {
       const docRef = doc(firestore, 'accounts', accountToDelete.id);
-      deleteDocumentNonBlocking(docRef);
-      toast({
-        title: 'Sucesso!',
-        description: 'Conta removida do estoque.',
-      });
-      setAccountToDelete(null);
+       try {
+        await deleteDocumentNonBlocking(docRef);
+        toast({
+          title: 'Sucesso!',
+          description: 'Conta removida do estoque.',
+        });
+        setAccountToDelete(null);
+      } catch (error) {
+         console.error("Error removing document: ", error);
+        toast({
+          variant: "destructive",
+          title: "Erro ao apagar",
+          description: "Não foi possível apagar a conta do estoque.",
+        });
+      }
     }
   }
 
@@ -272,11 +291,12 @@ export default function Gerenciar() {
             <DialogHeader>
               <DialogTitle>Retirar Conta do Estoque</DialogTitle>
               <DialogDescription>
-                Copie os dados de acesso abaixo para o cliente. A conta será removida ao confirmar.
+                Copie os dados de acesso abaixo. A conta será removida ao confirmar.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-6 py-4">
                 <Alert>
+                  <Terminal className="h-4 w-4" />
                   <AlertTitle>Prévia da Mensagem</AlertTitle>
                   <AlertDescription className="whitespace-pre-wrap font-mono text-xs p-3 bg-muted rounded-md mt-2">
                     {getWithdrawMessage(accountToWithdraw)}
@@ -287,6 +307,12 @@ export default function Gerenciar() {
                   <ClipboardCopy className="mr-2 h-4 w-4" />
                   Copiar Mensagem
                 </Button>
+
+                <Alert variant="destructive">
+                  <AlertDescription>
+                   Ao clicar em "Confirmar e Remover", a conta será permanentemente apagada do seu estoque.
+                  </AlertDescription>
+                </Alert>
             </div>
             <DialogFooter className='gap-2 sm:gap-0 sm:space-x-2'>
               <DialogClose asChild>

@@ -4,7 +4,7 @@ import {
   setDoc,
   addDoc,
   updateDoc,
-  deleteDoc,
+  deleteDoc as fbDeleteDoc,
   CollectionReference,
   DocumentReference,
   SetOptions,
@@ -74,17 +74,17 @@ export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) 
 
 /**
  * Initiates a deleteDoc operation for a document reference.
- * Does NOT await the write operation internally.
+ * This is a fully awaited operation.
  */
 export function deleteDocumentNonBlocking(docRef: DocumentReference) {
-  deleteDoc(docRef)
+  return fbDeleteDoc(docRef)
     .catch(error => {
-      errorEmitter.emit(
-        'permission-error',
-        new FirestorePermissionError({
+      const permissionError = new FirestorePermissionError({
           path: docRef.path,
           operation: 'delete',
-        })
-      )
+        });
+      errorEmitter.emit('permission-error', permissionError);
+      // Re-throw the original error to be caught by the caller's try/catch block
+      throw error;
     });
 }
