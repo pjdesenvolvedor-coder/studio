@@ -137,7 +137,7 @@ export default function Home() {
 
         <footer className="py-4 border-t mt-auto">
           <div className="px-8 text-center text-sm text-muted-foreground">
-            <p>Feito com <span className="text-red-500 animate-pulse">❤️</span> por PjDev</p>
+            <p>Feito com <span className="text-red-500 animate-pulse drop-shadow-[0_0_3px_rgba(239,68,68,0.8)]">❤️</span> por PjDev.</p>
           </div>
         </footer>
       </SidebarInset>
