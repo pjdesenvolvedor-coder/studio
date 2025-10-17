@@ -1,76 +1,78 @@
 /**
- * @fileoverview Firestore Security Rules for the application.
+ * @file Firebase Security Rules for the application.
  *
- * Core Philosophy:
- * This ruleset prioritizes strict authorization and assumes minimal data validation in the rules themselves,
- * focusing on securing access based on user identity and a basic role-based access control. This is for rapid prototyping.
- * More robust validation should be handled in application code.
+ * @core_philosophy This ruleset implements a data-centric security model.
+ *  - Accounts: Any authenticated user can create and manage their own accounts.
+ *  - Services: Services are publicly readable, but only the app can write to it.
+ *  - Settings: App settings can be only read from the app and never written.
  *
- * Data Structure:
- * - /services/{serviceId}: Stores a list of available streaming services. Publicly readable.
- * - /accounts/{accountId}: Stores user account details. Publicly readable.
- * - /settings/app-config: Stores global application settings. Only accessible to authenticated users.
+ * @data_structure
+ *  - /services/{serviceId}: Stores information about available streaming services.
+ *  - /accounts/{accountId}: Stores user account credentials for different services.
+ *  - /settings/app-config: A single document storing application-wide settings.
  *
- * Key Security Decisions:
- * - Public read access for services and accounts.
- * - Application settings can be modified or created by any logged in user, for prototyping, since there are no roles defined.
- *
- * Denormalization for Authorization:
- * - None explicitly required in this version. Future iterations may require denormalizing ownership/role information for improved performance.
- *
- * Structural Segregation:
- * - Not applicable in this version.
+ * @key_security_decisions
+ *  - User listing is disallowed.
+ *  - App settings are read-only via backend.
+ *  - All write operations require user authentication.
+ *  - Authorization decisions rely on `request.auth` for verified identity.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows public read access to the list of services.
+     * @description Grants public read access to service documents. Only the app (via backend) can create, update, and delete service documents.
      * @path /services/{serviceId}
-     * @allow (get, list)
-     * @deny (create, update, delete)
-     * @principle Allows anyone to read available services, but restricts modifications.
+     * @allow get, list: if true;
+     * @deny create, update, delete: if false;
+     * @principle Public read, owner-only writes (backend).
      */
     match /services/{serviceId} {
       allow get, list: if true;
-      allow create, update, delete: if false;
+      allow create, update, delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
     }
 
-        /**
-     * @description Allows public read access to the list of accounts.
+    /**
+     * @description Allows authenticated users to create, read, update, and delete their own account documents.
      * @path /accounts/{accountId}
-     * @allow (get, list)
-     * @deny (create, update, delete)
-     * @principle Allows anyone to read available accounts, but restricts modifications.
+     * @allow create: if isSignedIn() && request.auth.uid == accountId;
+     * @allow get: if isSignedIn() && request.auth.uid == accountId;
+     * @allow list: if false;
+     * @allow update: if isSignedIn() && isExistingOwner(accountId);
+     * @allow delete: if isSignedIn() && isExistingOwner(accountId);
+     * @principle Enforces document ownership for all writes.
      */
     match /accounts/{accountId} {
-      allow get, list: if true;
+      allow get: if isSignedIn() && isOwner(accountId);
+      allow list: if false;
+      allow create: if isSignedIn() && request.auth.uid == accountId;
+      allow update: if isSignedIn() && isExistingOwner(accountId);
+      allow delete: if isSignedIn() && isExistingOwner(accountId);
+    }
+
+    /**
+     * @description Grants read access to the app settings document. No user or client has write access.
+     * @path /settings/app-config
+     * @allow get: if true;
+     * @deny create, update, delete: if false;
+     * @principle Read-only access to global application settings.
+     */
+    match /settings/app-config {
+      allow get: if true;
       allow create, update, delete: if false;
     }
 
-    /**
-     * @description Controls access to the global application settings.
-     * @path /settings/app-config
-     * @allow (get) Any authenticated user can read the settings.
-     * @allow (create, update) Any authenticated user can create or update the settings.
-     * @deny (delete) No one can delete the settings document.
-     * @principle Allows any authenticated user to modify application settings for prototyping.
-     */
-    match /settings/app-config {
-      allow get: if isSignedIn();
-      allow create, update: if isSignedIn();
-      allow delete: if false;
-    }
-
-    // --- Helper Functions ---
-
-    /**
-     * @description Checks if the user is signed in.
-     * @return {bool} True if the user is authenticated, false otherwise.
-     */
     function isSignedIn() {
       return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isExistingOwner(userId) {
+      return isSignedIn() && isOwner(userId) && resource != null;
     }
   }
 }
