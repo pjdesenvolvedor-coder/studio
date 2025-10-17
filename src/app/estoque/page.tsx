@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { PlusCircle } from "lucide-react";
+import { PlusCircle, Plus, Trash2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -24,12 +24,34 @@ import {
 
 export default function Estoque() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [items, setItems] = useState([{ productId: '', quantity: 1 }]);
+
   // Mock data for products, assuming they would be fetched from a database
   const [products] = useState([
     { id: '1', name: 'Parafuso 5/16' },
     { id: '2', name: 'Arruela 3/8' },
     { id: '3', name: 'Porca M12' },
   ]);
+
+  const handleAddItem = () => {
+    setItems([...items, { productId: '', quantity: 1 }]);
+  };
+
+  const handleRemoveItem = (index: number) => {
+    const newItems = items.filter((_, i) => i !== index);
+    setItems(newItems);
+  };
+  
+  const handleItemChange = (index: number, field: string, value: string | number) => {
+    const newItems = [...items];
+    if (field === 'productId') {
+      newItems[index].productId = value as string;
+    } else {
+      newItems[index].quantity = Number(value);
+    }
+    setItems(newItems);
+  };
+
 
   return (
     <div>
@@ -47,7 +69,7 @@ export default function Estoque() {
       </div>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="sm:max-w-[525px]">
           <DialogHeader>
             <DialogTitle>Adicionar Novo Item ao Estoque</DialogTitle>
             <DialogDescription>
@@ -67,29 +89,52 @@ export default function Estoque() {
               </Label>
               <Input id="password" type="password" placeholder="********" className="col-span-3" />
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="product" className="text-right">
-                Produto
-              </Label>
-              <Select>
-                <SelectTrigger className="col-span-3">
-                  <SelectValue placeholder="Selecione um produto" />
-                </SelectTrigger>
-                <SelectContent>
-                  {products.map((product) => (
-                    <SelectItem key={product.id} value={product.id}>
-                      {product.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            
+            <div className="space-y-4">
+              <Label>Itens</Label>
+              {items.map((item, index) => (
+                <div key={index} className="flex items-end gap-2">
+                  <div className="grid gap-2 flex-grow">
+                     <Label htmlFor={`product-${index}`} className="sr-only">Produto</Label>
+                     <Select
+                        value={item.productId}
+                        onValueChange={(value) => handleItemChange(index, 'productId', value)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione um produto" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {products.map((product) => (
+                            <SelectItem key={product.id} value={product.id}>
+                              {product.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                  </div>
+                   <div className="grid gap-2">
+                     <Label htmlFor={`quantity-${index}`} className="sr-only">Quantidade</Label>
+                     <Input
+                        id={`quantity-${index}`}
+                        type="number"
+                        placeholder="Qtd"
+                        className="w-20"
+                        value={item.quantity}
+                        onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
+                        min="1"
+                      />
+                   </div>
+                  <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} disabled={items.length <= 1}>
+                      <Trash2 className="h-4 w-4 text-destructive"/>
+                  </Button>
+                </div>
+              ))}
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="quantity" className="text-right">
-                Quantidade
-              </Label>
-              <Input id="quantity" type="number" placeholder="0" className="col-span-3" />
-            </div>
+
+            <Button variant="outline" onClick={handleAddItem}>
+              <Plus className="mr-2 h-4 w-4" />
+              Adicionar outro item
+            </Button>
           </div>
           <DialogFooter>
             <DialogClose asChild>
