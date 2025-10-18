@@ -136,13 +136,13 @@ export default function Relatorios() {
     }, [profitFilter]);
 
   return (
-    <>
+    <div className="space-y-4">
       <Card>
-        <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-4">
-            <div className='flex items-center gap-3'>
-                 <TrendingUp className="w-6 h-6 text-muted-foreground" />
+        <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-2">
+            <div className='flex items-center gap-2'>
+                 <TrendingUp className="w-5 h-5 text-muted-foreground" />
                 <div>
-                    <CardTitle className="text-lg">Relatórios de Retiradas</CardTitle>
+                    <CardTitle className="text-base">Relatórios de Retiradas</CardTitle>
                     <CardDescription className="text-xs">Desempenho por pessoa.</CardDescription>
                 </div>
             </div>
@@ -158,23 +158,23 @@ export default function Relatorios() {
                 </SelectContent>
             </Select>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-2">
             <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-0">
                     <CardTitle className="text-sm font-medium text-pink-500">Alicia</CardTitle>
                     <User className="h-4 w-4 text-pink-500" />
                 </CardHeader>
-                <CardContent className="pt-2">
+                <CardContent>
                     <div className="text-2xl font-bold">{aliciaCount}</div>
                     <p className="text-xs text-muted-foreground">contas retiradas</p>
                 </CardContent>
             </Card>
             <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-0">
                     <CardTitle className="text-sm font-medium text-blue-500">Jivago</CardTitle>
                     <User className="h-4 w-4 text-blue-500" />
                 </CardHeader>
-                <CardContent className="pt-2">
+                <CardContent>
                      <div className="text-2xl font-bold">{jivagoCount}</div>
                     <p className="text-xs text-muted-foreground">contas retiradas</p>
                 </CardContent>
@@ -183,11 +183,11 @@ export default function Relatorios() {
       </Card>
 
       <Card>
-        <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-4">
-            <div className='flex items-center gap-3'>
-                 <DollarSign className="w-6 h-6 text-muted-foreground" />
+        <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-2">
+            <div className='flex items-center gap-2'>
+                 <DollarSign className="w-5 h-5 text-muted-foreground" />
                 <div>
-                    <CardTitle className="text-lg">Relatório de Lucro</CardTitle>
+                    <CardTitle className="text-base">Relatório de Lucro</CardTitle>
                     <CardDescription className="text-xs">Lucro líquido baseado nas retiradas.</CardDescription>
                 </div>
             </div>
@@ -204,13 +204,13 @@ export default function Relatorios() {
         </CardHeader>
         <CardContent>
             <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-0">
                     <CardTitle className="text-sm font-medium">
                         Lucro Líquido de{' '}{renderProfitTitle()}
                     </CardTitle>
                     <Users className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
-                <CardContent className="pt-2">
+                <CardContent>
                     <div className={cn("text-2xl font-bold", profitColorClass)}>
                         {totalProfit.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                     </div>
@@ -219,6 +219,6 @@ export default function Relatorios() {
             </Card>
         </CardContent>
       </Card>
-    </>
+    </div>
   );
 }
