@@ -11,7 +11,7 @@ import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocki
 import { collection, doc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
-import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type Service = {
   id: string;
@@ -141,90 +141,98 @@ export default function Configuracoes() {
           Gerencie os serviços, lucros e templates do seu aplicativo.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-8">
-
-        {/* Gerenciar Serviços */}
-        <div className="space-y-4">
-            <h3 className="text-lg font-medium">Gerenciar Serviços e Lucros</h3>
-            <CardDescription>
-              Adicione novos serviços e defina o lucro líquido para cada um.
-            </CardDescription>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end pt-2">
-              <div className="space-y-2">
-                <Label htmlFor="new-service-name">Nome do Novo Serviço</Label>
-                <Input 
-                  id="new-service-name" 
-                  placeholder="Ex: Netflix" 
-                  value={newServiceName}
-                  onChange={(e) => setNewServiceName(e.target.value)}
-                />
-              </div>
-              <Button className="md:w-fit" onClick={handleAddService}>
-                  <PlusCircle className="mr-2 h-4 w-4" />
-                  Adicionar Serviço
-              </Button>
-            </div>
-       
-            <h3 className="text-md font-medium pt-4">Serviços Existentes</h3>
-            {isLoading && <p>Carregando serviços...</p>}
-            <ul className="space-y-3">
-                {services?.map(service => (
-                    <li key={service.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 border rounded-md">
-                        <span className="font-semibold flex-1">{service.name}</span>
-                        <div className="flex w-full sm:w-auto items-center gap-2">
-                            <div className="relative flex-grow">
-                               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>
-                               <Input
-                                  type="number"
-                                  placeholder="0.00"
-                                  className="pl-8 w-full"
-                                  value={serviceProfits[service.id] || ""}
-                                  onChange={(e) => handleProfitChange(service.id, e.target.value)}
-                                />
-                            </div>
-                           
-                            <Button size="icon" onClick={() => handleSaveProfit(service.id)} disabled={savingStates[service.id]}>
-                              {savingStates[service.id] ? <Loader2 className="h-4 w-4 animate-spin"/> : <Save className="h-4 w-4"/>}
-                            </Button>
-                            <Button variant="ghost" size="icon" onClick={() => handleDeleteService(service.id)}>
-                                <Trash2 className="h-4 w-4 text-destructive"/>
-                            </Button>
-                        </div>
-                    </li>
-                ))}
-                 {!isLoading && services?.length === 0 && (
-                    <p className="text-sm text-muted-foreground">Nenhum serviço cadastrado.</p>
-                 )}
-            </ul>
-        </div>
-
-        <Separator />
-
-        {/* Template da Mensagem */}
-        <div className="space-y-4">
-          <h3 className="text-lg font-medium">Template da Mensagem de Retirada</h3>
-           <CardDescription>
-              Personalize a mensagem que será copiada ao retirar uma conta. Use as tags{' '}
-              <code className="relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold">&lt;PRODUTO&gt;</code>,{' '}
-              <code className="relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold">&lt;EMAIL&gt;</code>, e{' '}
-              <code className="relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold">&lt;SENHA&gt;</code>{' '}
-              para inserir os dados da conta automaticamente.
-            </CardDescription>
-          <div className="space-y-2 pt-2">
-             <Textarea 
-                placeholder="Digite seu template aqui..."
-                className="min-h-[150px] font-mono text-xs"
-                value={withdrawTemplate}
-                onChange={(e) => setWithdrawTemplate(e.target.value)}
-                disabled={isLoadingSettings}
-             />
-          </div>
-          <Button onClick={handleSaveSettings}>
-            <Save className="mr-2 h-4 w-4" />
-            Salvar Template
-          </Button>
-        </div>
-
+      <CardContent>
+        <Tabs defaultValue="services" className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="services">Serviços e Lucros</TabsTrigger>
+            <TabsTrigger value="template">Template de Mensagem</TabsTrigger>
+          </TabsList>
+          <TabsContent value="services" className="mt-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Gerenciar Serviços</CardTitle>
+                    <CardDescription>Adicione ou remova serviços e defina o lucro líquido para cada um.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                    <div className="space-y-2">
+                      <Label htmlFor="new-service-name">Adicionar Novo Serviço</Label>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <Input 
+                          id="new-service-name" 
+                          placeholder="Ex: Netflix" 
+                          value={newServiceName}
+                          onChange={(e) => setNewServiceName(e.target.value)}
+                        />
+                        <Button className="w-full sm:w-auto flex-shrink-0" onClick={handleAddService}>
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Adicionar
+                        </Button>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-4">
+                      <Label>Serviços Existentes</Label>
+                      {isLoading && <p>Carregando serviços...</p>}
+                      <div className="space-y-3 max-h-96 overflow-y-auto pr-2">
+                          {services?.map(service => (
+                              <div key={service.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 border rounded-md">
+                                  <span className="font-medium flex-1">{service.name}</span>
+                                  <div className="flex w-full sm:w-auto items-center gap-2">
+                                      <div className="relative flex-grow">
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>
+                                        <Input
+                                          type="number"
+                                          placeholder="0.00"
+                                          className="pl-8 w-full"
+                                          value={serviceProfits[service.id] || ""}
+                                          onChange={(e) => handleProfitChange(service.id, e.target.value)}
+                                        />
+                                      </div>
+                                    
+                                      <Button size="icon" onClick={() => handleSaveProfit(service.id)} disabled={savingStates[service.id]}>
+                                        {savingStates[service.id] ? <Loader2 className="h-4 w-4 animate-spin"/> : <Save className="h-4 w-4"/>}
+                                      </Button>
+                                      <Button variant="ghost" size="icon" onClick={() => handleDeleteService(service.id)}>
+                                          <Trash2 className="h-4 w-4 text-destructive"/>
+                                      </Button>
+                                  </div>
+                              </div>
+                          ))}
+                          {!isLoading && services?.length === 0 && (
+                              <p className="text-sm text-muted-foreground text-center py-4">Nenhum serviço cadastrado.</p>
+                          )}
+                      </div>
+                    </div>
+                </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="template" className="mt-6">
+             <Card>
+                <CardHeader>
+                    <CardTitle>Template da Mensagem de Retirada</CardTitle>
+                    <CardDescription>
+                      Personalize a mensagem que será copiada ao retirar uma conta. Use as tags{' '}
+                      <code className="relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold">&lt;PRODUTO&gt;</code>,{' '}
+                      <code className="relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold">&lt;EMAIL&gt;</code>, e{' '}
+                      <code className="relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold">&lt;SENHA&gt;</code>.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <Textarea 
+                      placeholder="Digite seu template aqui..."
+                      className="min-h-[200px] font-mono text-xs"
+                      value={withdrawTemplate}
+                      onChange={(e) => setWithdrawTemplate(e.target.value)}
+                      disabled={isLoadingSettings}
+                  />
+                  <Button onClick={handleSaveSettings}>
+                    <Save className="mr-2 h-4 w-4" />
+                    Salvar Template
+                  </Button>
+                </CardContent>
+             </Card>
+          </TabsContent>
+        </Tabs>
       </CardContent>
     </Card>
   );
