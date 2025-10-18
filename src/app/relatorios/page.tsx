@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { collection, query, orderBy, Timestamp } from "firebase/firestore";
-import { User, TrendingUp, DollarSign, Users } from "lucide-react";
+import { User, TrendingUp, DollarSign, Users, PieChart } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -50,8 +50,8 @@ export default function Relatorios() {
         return new Map(services.map(service => [service.name, service.profit || 0]));
     }, [services]);
 
-    const { aliciaCount, jivagoCount, totalProfit } = useMemo(() => {
-        if (!logs) return { aliciaCount: 0, jivagoCount: 0, totalProfit: 0 };
+    const { aliciaCount, jivagoCount, totalProfit, serviceCounts } = useMemo(() => {
+        if (!logs) return { aliciaCount: 0, jivagoCount: 0, totalProfit: 0, serviceCounts: {} };
 
         const now = new Date();
         let startDate: Date;
@@ -78,9 +78,14 @@ export default function Relatorios() {
         let jivagoCount = 0;
         let aliciaProfit = 0;
         let jivagoProfit = 0;
+        const serviceCounts: Record<string, number> = {};
 
         filteredLogs.forEach(log => {
             const profit = serviceProfitMap.get(log.accountService) || 0;
+            
+            // Increment service count
+            serviceCounts[log.accountService] = (serviceCounts[log.accountService] || 0) + 1;
+
             if (log.remover === 'Alicia') {
                 aliciaCount++;
                 aliciaProfit += profit;
@@ -104,7 +109,7 @@ export default function Relatorios() {
                 break;
         }
 
-        return { aliciaCount, jivagoCount, totalProfit: calculatedProfit };
+        return { aliciaCount, jivagoCount, totalProfit: calculatedProfit, serviceCounts };
 
     }, [logs, timeFilter, profitFilter, serviceProfitMap]);
     
@@ -122,14 +127,14 @@ export default function Relatorios() {
     }
 
   return (
-    <>
-      <Card className="col-span-1 lg:col-span-3">
+    <div className="grid grid-cols-1 gap-8">
+      <Card>
         <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className='flex items-center gap-4'>
                  <TrendingUp className="w-8 h-8 text-muted-foreground" />
                 <div>
-                    <CardTitle>Relatórios</CardTitle>
-                    <CardDescription>Desempenho de retiradas e lucro por período.</CardDescription>
+                    <CardTitle>Relatórios de Retiradas</CardTitle>
+                    <CardDescription>Desempenho por pessoa e serviço.</CardDescription>
                 </div>
             </div>
              <Select value={timeFilter} onValueChange={setTimeFilter}>
@@ -144,31 +149,47 @@ export default function Relatorios() {
                 </SelectContent>
             </Select>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Card>
+        <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card className="md:col-span-1">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium text-pink-500">Alicia</CardTitle>
                     <User className="h-4 w-4 text-pink-500" />
                 </CardHeader>
                 <CardContent>
                     <div className="text-2xl font-bold">{aliciaCount}</div>
-                    <p className="text-xs text-muted-foreground">contas retiradas no período</p>
+                    <p className="text-xs text-muted-foreground">contas retiradas</p>
                 </CardContent>
             </Card>
-            <Card>
+            <Card className="md:col-span-1">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium text-blue-500">Jivago</CardTitle>
                     <User className="h-4 w-4 text-blue-500" />
                 </CardHeader>
                 <CardContent>
                      <div className="text-2xl font-bold">{jivagoCount}</div>
-                    <p className="text-xs text-muted-foreground">contas retiradas no período</p>
+                    <p className="text-xs text-muted-foreground">contas retiradas</p>
+                </CardContent>
+            </Card>
+            <Card className="md:col-span-1">
+                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Por Serviço</CardTitle>
+                    <PieChart className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                    <div className="space-y-1 text-sm">
+                       {Object.keys(serviceCounts).length > 0 ? Object.entries(serviceCounts).map(([service, count]) => (
+                           <div key={service} className="flex justify-between">
+                               <span className="text-muted-foreground">{service}</span>
+                               <span className="font-semibold">{count}</span>
+                           </div>
+                       )) : <p className="text-xs text-muted-foreground">Nenhuma retirada no período.</p>}
+                    </div>
                 </CardContent>
             </Card>
         </CardContent>
       </Card>
 
-      <Card className="col-span-1 lg:col-span-3">
+      <Card>
         <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className='flex items-center gap-4'>
                  <DollarSign className="w-8 h-8 text-muted-foreground" />
@@ -205,7 +226,6 @@ export default function Relatorios() {
             </Card>
         </CardContent>
       </Card>
-    </>
+    </div>
   );
 }
-
