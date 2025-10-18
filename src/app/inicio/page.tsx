@@ -22,38 +22,39 @@ export default function Inicio() {
   const stockCount = stockAccounts?.length || 0;
 
   return (
-    <div className="grid grid-cols-1 gap-8">
-      {/* Top Section: Stock, Reports & Logs */}
+    <div className="flex flex-col gap-8">
+      {/* Top Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         
-        {/* Left Column: Stock Count + Reports */}
-        <div className="lg:col-span-2 grid grid-cols-1 gap-8 items-start">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
-                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                      <CardTitle className="text-sm font-medium">Contas no Estoque</CardTitle>
-                      <Warehouse className="h-4 w-4 text-green-500 animate-pulse drop-shadow-[0_0_8px_rgba(34,197,94,0.8)]" />
-                    </CardHeader>
-                    <CardContent>
-                      {isLoadingAccounts ? (
-                        <Skeleton className="h-8 w-24" />
-                      ) : (
-                        <div className="text-4xl font-bold">{stockCount}</div>
-                      )}
-                      <p className="text-xs text-muted-foreground">
-                        Total de contas disponíveis para uso.
-                      </p>
-                    </CardContent>
-                  </Card>
-            </div>
-
+        {/* Left Column: Reports */}
+        <div className="lg:col-span-2 grid grid-cols-1 gap-8">
             <Relatorios />
         </div>
 
-        {/* Right Column: Activity Logs */}
+        {/* Right Column: Stock Count */}
         <div className="lg:col-span-1">
-          <Logs />
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Contas no Estoque</CardTitle>
+              <Warehouse className="h-4 w-4 text-green-500 animate-pulse drop-shadow-[0_0_8px_rgba(34,197,94,0.8)]" />
+            </CardHeader>
+            <CardContent>
+              {isLoadingAccounts ? (
+                <Skeleton className="h-8 w-24" />
+              ) : (
+                <div className="text-4xl font-bold">{stockCount}</div>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Total de contas disponíveis para uso.
+              </p>
+            </CardContent>
+          </Card>
         </div>
+      </div>
+
+      {/* Bottom Section: Logs */}
+      <div>
+        <Logs />
       </div>
     </div>
   );

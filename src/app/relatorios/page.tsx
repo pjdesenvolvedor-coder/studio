@@ -123,7 +123,7 @@ export default function Relatorios() {
     }
 
   return (
-    <div className="grid grid-cols-1 gap-8">
+    <>
       <Card>
         <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className='flex items-center gap-4'>
@@ -206,6 +206,6 @@ export default function Relatorios() {
             </Card>
         </CardContent>
       </Card>
-    </div>
+    </>
   );
 }
