@@ -22,10 +22,16 @@ export default function Inicio() {
   const stockCount = stockAccounts?.length || 0;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8 w-full">
       {/* Top Section */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 items-start">
-        {/* Left Column: Stock Count */}
+        
+        {/* Left Column: Reports */}
+        <div className="xl:col-span-2 grid gap-8">
+            <Relatorios />
+        </div>
+
+        {/* Right Column: Stock Count */}
         <div className="xl:col-span-1">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -43,11 +49,6 @@ export default function Inicio() {
               </p>
             </CardContent>
           </Card>
-        </div>
-
-        {/* Right Column: Reports */}
-        <div className="xl:col-span-2 grid grid-cols-1 lg:grid-cols-1 gap-8">
-            <Relatorios />
         </div>
 
       </div>
