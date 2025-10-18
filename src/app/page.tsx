@@ -1,14 +1,14 @@
+
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Sidebar,
   SidebarContent,
   SidebarHeader,
-  SidebarInset,
   SidebarMenu,
-  SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuButton,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import {
@@ -17,6 +17,7 @@ import {
   Wrench,
   HomeIcon,
   Briefcase,
+  Lock,
 } from "lucide-react";
 
 import Estoque from '@/app/estoque/page';
@@ -24,10 +25,83 @@ import Gerenciar from '@/app/gerenciar/page';
 import Configuracoes from '@/app/settings/page';
 import Inicio from '@/app/inicio/page';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Toaster, useToast } from '@/hooks/use-toast';
+
+function LoginPage({ onLoginSuccess }: { onLoginSuccess: () => void }) {
+  const [password, setPassword] = useState('');
+  const { toast } = useToast();
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (password === 'sabioselvagem') {
+      onLoginSuccess();
+    } else {
+      toast({
+        variant: "destructive",
+        title: "Senha Incorreta",
+        description: "A senha que você inseriu não está correta. Tente novamente.",
+      });
+      setPassword('');
+    }
+  };
+
+  return (
+    <div className="flex items-center justify-center min-h-screen bg-background">
+      <Card className="w-full max-w-sm mx-4">
+        <CardHeader className="text-center">
+          <CardTitle className="text-2xl font-bold flex items-center justify-center gap-2">
+            <Lock className="w-6 h-6" />
+            Acesso Restrito
+          </CardTitle>
+          <CardDescription>
+            Insira a senha para acessar o sistema.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div className="space-y-2">
+              <Input
+                id="password"
+                type="password"
+                placeholder="********"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                className="text-center text-lg"
+              />
+            </div>
+            <Button type="submit" className="w-full">
+              Entrar
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
 
 
 export default function Home() {
   const [activePage, setActivePage] = useState('inicio');
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    // This effect runs only on the client
+    setIsClient(true);
+    if (sessionStorage.getItem('isAuthenticated') === 'true') {
+      setIsAuthenticated(true);
+    }
+  }, []);
+
+
+  const handleLoginSuccess = () => {
+    sessionStorage.setItem('isAuthenticated', 'true');
+    setIsAuthenticated(true);
+  };
 
   const renderPage = () => {
     switch (activePage) {
@@ -62,6 +136,15 @@ export default function Home() {
       default:
         return 'PJ Empreendimentos Estoque';
     }
+  }
+
+  // Prevents rendering login/main app on the server (SSR) to avoid hydration mismatch
+  if (!isClient) {
+    return null;
+  }
+
+  if (!isAuthenticated) {
+    return <LoginPage onLoginSuccess={handleLoginSuccess} />;
   }
 
   return (
