@@ -116,11 +116,9 @@ export default function Home() {
           </div>
         </header>
 
-        <div className="flex justify-center">
-            <main className="flex-grow p-8 max-w-7xl">
-                {renderPage()}
-            </main>
-        </div>
+        <main className="flex-1 p-8">
+            {renderPage()}
+        </main>
 
         <footer className="py-4 border-t mt-auto">
           <div className="px-8 text-center text-sm text-muted-foreground">
