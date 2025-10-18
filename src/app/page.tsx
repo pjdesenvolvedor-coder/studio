@@ -33,31 +33,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useToast } from '@/hooks/use-toast';
 import { getPassword } from '@/lib/password';
 
-
-export default function Home() {
-  const [activePage, setActivePage] = useState('inicio');
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isClient, setIsClient] = useState(false);
+function LoginPage({ onLoginSuccess }: { onLoginSuccess: () => void }) {
   const [passwordInput, setPasswordInput] = useState('');
   const { toast } = useToast();
 
-  useEffect(() => {
-    // This effect runs only on the client
-    setIsClient(true);
-    if (sessionStorage.getItem('isAuthenticated') === 'true') {
-      setIsAuthenticated(true);
-    }
-  }, []);
-
-  const handleLoginSuccess = () => {
-    sessionStorage.setItem('isAuthenticated', 'true');
-    setIsAuthenticated(true);
-  };
-  
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     if (passwordInput === getPassword()) {
-      handleLoginSuccess();
+      onLoginSuccess();
     } else {
       toast({
         variant: "destructive",
@@ -68,15 +51,53 @@ export default function Home() {
     }
   };
 
+  return (
+    <div className="flex items-center justify-center min-h-screen bg-background">
+      <Card className="w-full max-w-sm mx-4">
+        <CardHeader className="text-center">
+          <CardTitle className="text-2xl font-bold flex items-center justify-center gap-2">
+            <Lock className="w-6 h-6" />
+            Acesso Restrito
+          </CardTitle>
+          <CardDescription>
+            Insira a senha para acessar o sistema.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div className="space-y-2">
+              <Input
+                id="password"
+                type="password"
+                placeholder="********"
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                required
+                className="text-center text-lg"
+              />
+            </div>
+            <Button type="submit" className="w-full">
+              Entrar
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function MainApp() {
+  const [activePage, setActivePage] = useState('inicio');
+  const { toast } = useToast();
+
   const handleLogout = () => {
     sessionStorage.removeItem('isAuthenticated');
-    setIsAuthenticated(false);
+    window.location.reload(); // Reload to force the login screen
     toast({
       title: "Sessão Encerrada",
       description: "Você saiu do sistema.",
-    })
+    });
   };
-
 
   const renderPage = () => {
     switch (activePage) {
@@ -111,47 +132,6 @@ export default function Home() {
       default:
         return 'PJ Empreendimentos Estoque';
     }
-  }
-
-  // Prevents rendering login/main app on the server (SSR) to avoid hydration mismatch
-  if (!isClient) {
-    return null;
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-background">
-        <Card className="w-full max-w-sm mx-4">
-          <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-bold flex items-center justify-center gap-2">
-              <Lock className="w-6 h-6" />
-              Acesso Restrito
-            </CardTitle>
-            <CardDescription>
-              Insira a senha para acessar o sistema.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div className="space-y-2">
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="********"
-                  value={passwordInput}
-                  onChange={(e) => setPasswordInput(e.target.value)}
-                  required
-                  className="text-center text-lg"
-                />
-              </div>
-              <Button type="submit" className="w-full">
-                Entrar
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
-    );
   }
 
   return (
@@ -206,7 +186,7 @@ export default function Home() {
       </Sidebar>
 
       <div className="flex flex-col flex-1">
-        <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm border-b">
+        <header className="sticky top-0 z-10 bg-background border-b">
           <div className="flex items-center justify-between h-16 px-4 sm:px-8">
               <div className="flex items-center gap-4">
                 <SidebarTrigger className="md:hidden" />
@@ -229,5 +209,35 @@ export default function Home() {
         </footer>
       </div>
     </div>
-  );
+  )
+}
+
+
+export default function Home() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    // This effect runs only on the client
+    setIsClient(true);
+    if (sessionStorage.getItem('isAuthenticated') === 'true') {
+      setIsAuthenticated(true);
+    }
+  }, []);
+
+  const handleLoginSuccess = () => {
+    sessionStorage.setItem('isAuthenticated', 'true');
+    setIsAuthenticated(true);
+  };
+  
+  // Prevents rendering login/main app on the server (SSR) to avoid hydration mismatch
+  if (!isClient) {
+    return null;
+  }
+
+  if (!isAuthenticated) {
+    return <LoginPage onLoginSuccess={handleLoginSuccess} />;
+  }
+
+  return <MainApp />;
 }
