@@ -186,7 +186,7 @@ function MainApp() {
       </Sidebar>
 
       <div className="flex flex-col flex-1">
-        <header className="sticky top-0 z-10 bg-background border-b">
+        <header className="sticky top-0 z-10 bg-background border-b backdrop-blur-sm">
           <div className="flex items-center justify-between h-16 px-4 sm:px-8">
               <div className="flex items-center gap-4">
                 <SidebarTrigger className="md:hidden" />
