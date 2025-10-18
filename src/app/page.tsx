@@ -230,7 +230,6 @@ export default function Home() {
     setIsAuthenticated(true);
   };
   
-  // Prevents rendering login/main app on the server (SSR) to avoid hydration mismatch
   if (!isClient) {
     return null;
   }
