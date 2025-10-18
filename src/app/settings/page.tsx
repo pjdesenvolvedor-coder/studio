@@ -181,7 +181,7 @@ export default function Configuracoes() {
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="services" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3">
             <TabsTrigger value="services">Serviços e Lucros</TabsTrigger>
             <TabsTrigger value="template">Template de Mensagem</TabsTrigger>
             <TabsTrigger value="danger" className="data-[state=active]:bg-destructive/10 data-[state=active]:text-destructive">Ações de Risco</TabsTrigger>
@@ -215,7 +215,7 @@ export default function Configuracoes() {
                       <div className="space-y-3 max-h-96 overflow-y-auto pr-2">
                           {services?.map(service => (
                               <div key={service.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 border rounded-md">
-                                  <span className="font-medium flex-1">{service.name}</span>
+                                  <span className="font-medium flex-1 mb-2 sm:mb-0">{service.name}</span>
                                   <div className="flex w-full sm:w-auto items-center gap-2">
                                       <div className="relative flex-grow">
                                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>

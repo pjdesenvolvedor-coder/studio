@@ -375,12 +375,12 @@ export default function Gerenciar() {
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
-               <div className="grid grid-cols-4 items-center gap-4">
-                  <Label className="text-right">Serviço</Label>
+               <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
+                  <Label className="sm:text-right">Serviço</Label>
                   <Input className="col-span-3" value={accountToModify.serviceName} disabled />
                 </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="email-modify" className="text-right">
+              <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
+                <Label htmlFor="email-modify" className="sm:text-right">
                   E-mail
                 </Label>
                 <Input 
@@ -390,8 +390,8 @@ export default function Gerenciar() {
                   onChange={(e) => setAccountToModify({...accountToModify, email: e.target.value})}
                 />
               </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="password-modify" className="text-right">
+              <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
+                <Label htmlFor="password-modify" className="sm:text-right">
                   Senha
                 </Label>
                 <Input 

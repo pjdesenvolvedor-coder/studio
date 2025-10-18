@@ -107,7 +107,7 @@ export default function Home() {
 
       <div className="flex flex-col flex-1">
         <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm border-b">
-          <div className="flex items-center justify-between h-16 px-8">
+          <div className="flex items-center justify-between h-16 px-4 sm:px-8">
               <div className="flex items-center gap-4">
                 <SidebarTrigger className="md:hidden" />
                 <h1 className="text-2xl sm:text-3xl font-bold text-primary font-headline tracking-tight">
@@ -118,7 +118,7 @@ export default function Home() {
           </div>
         </header>
 
-        <main className="flex-1 p-8">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
           {renderPage()}
         </main>
 

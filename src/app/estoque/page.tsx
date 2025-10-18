@@ -353,8 +353,8 @@ export default function Estoque() {
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
                    )}
-                  <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor={`service-${account.id}`} className="text-right">
+                  <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
+                    <Label htmlFor={`service-${account.id}`} className="sm:text-right">
                       Serviço
                     </Label>
                     <div className="col-span-3">
@@ -372,14 +372,14 @@ export default function Estoque() {
                       </Select>
                     </div>
                   </div>
-                  <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor={`email-${account.id}`} className="text-right">
+                  <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
+                    <Label htmlFor={`email-${account.id}`} className="sm:text-right">
                       E-mail
                     </Label>
                     <Input id={`email-${account.id}`} type="email" placeholder="email@exemplo.com" className="col-span-3" value={account.email} onChange={(e) => handleAccountChange(account.id, 'email', e.target.value)} />
                   </div>
-                  <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor={`password-${account.id}`} className="text-right">
+                  <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
+                    <Label htmlFor={`password-${account.id}`} className="sm:text-right">
                       Senha
                     </Label>
                     <Input id={`password-${account.id}`} type="password" placeholder="********" className="col-span-3" value={account.password} onChange={(e) => handleAccountChange(account.id, 'password', e.target.value)}/>
