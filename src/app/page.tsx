@@ -231,6 +231,7 @@ export default function Home() {
   };
   
   if (!isClient) {
+    // Render nothing on the server to avoid hydration mismatch
     return null;
   }
 
