@@ -9,13 +9,12 @@ import { PlusCircle, Save, Trash2, Loader2, AlertTriangle, ShieldAlert, KeyRound
 import { useEffect, useState } from "react";
 import { useCollection, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking, updateDocumentNonBlocking, deleteCollectionByQueryNonBlocking } from "@/firebase/non-blocking-updates";
-import { collection, doc, query, where } from "firebase/firestore";
+import { collection, doc, query, where, getDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { getPassword, setPassword } from "@/lib/password";
 
 
 type Service = {
@@ -26,6 +25,7 @@ type Service = {
 
 type AppSettings = {
   withdrawMessageTemplate?: string;
+  password?: string;
 };
 
 export default function Configuracoes() {
@@ -143,41 +143,44 @@ export default function Configuracoes() {
     }
   };
   
-  const handleChangePassword = () => {
-    if (currentPassword !== getPassword()) {
-      toast({
-        variant: 'destructive',
-        title: 'Erro',
-        description: 'A senha atual está incorreta.',
-      });
-      return;
-    }
-    if (!newPassword || newPassword.length < 6) {
-      toast({
-        variant: 'destructive',
-        title: 'Erro',
-        description: 'A nova senha precisa ter pelo menos 6 caracteres.',
-      });
-      return;
-    }
-    if (newPassword !== confirmNewPassword) {
-      toast({
-        variant: 'destructive',
-        title: 'Erro',
-        description: 'As novas senhas não coincidem.',
-      });
+  const handleChangePassword = async () => {
+     if (!settingsRef) {
+      toast({ variant: 'destructive', title: 'Erro', description: 'Erro de conexão com o banco de dados.' });
       return;
     }
 
-    setPassword(newPassword);
-    toast({
-      title: 'Sucesso!',
-      description: 'Sua senha foi alterada. Você precisará fazer login novamente na próxima sessão.',
-    });
-    
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmNewPassword('');
+    try {
+        const docSnap = await getDoc(settingsRef);
+        const storedSettings = docSnap.data() as AppSettings;
+        const storedPassword = storedSettings?.password || 'sabioselvagem';
+
+        if (currentPassword !== storedPassword) {
+            toast({ variant: 'destructive', title: 'Erro', description: 'A senha atual está incorreta.' });
+            return;
+        }
+        if (!newPassword || newPassword.length < 6) {
+            toast({ variant: 'destructive', title: 'Erro', description: 'A nova senha precisa ter pelo menos 6 caracteres.' });
+            return;
+        }
+        if (newPassword !== confirmNewPassword) {
+            toast({ variant: 'destructive', title: 'Erro', description: 'As novas senhas não coincidem.' });
+            return;
+        }
+        
+        await updateDocumentNonBlocking(settingsRef, { password: newPassword });
+
+        toast({
+            title: 'Sucesso!',
+            description: 'Sua senha foi alterada com sucesso.',
+        });
+
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmNewPassword('');
+
+    } catch (error) {
+        toast({ variant: 'destructive', title: 'Erro', description: 'Não foi possível alterar a senha. Tente novamente.' });
+    }
   };
 
   const handleClearStock = async (serviceId?: string) => {

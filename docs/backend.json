@@ -64,6 +64,10 @@
         "withdrawMessageTemplate": {
           "type": "string",
           "description": "Template for the account withdrawal message. Uses placeholders like <PRODUTO>, <EMAIL>, <SENHA>."
+        },
+        "password": {
+          "type": "string",
+          "description": "The global password to access the application."
         }
       }
     },

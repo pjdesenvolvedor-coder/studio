@@ -31,23 +31,56 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { getPassword } from '@/lib/password';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc, getDoc } from 'firebase/firestore';
+
+type AppSettings = {
+  password?: string;
+};
 
 function LoginPage({ onLoginSuccess }: { onLoginSuccess: () => void }) {
   const [passwordInput, setPasswordInput] = useState('');
   const { toast } = useToast();
+  const firestore = useFirestore();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const settingsRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return doc(firestore, "settings", "app-config");
+  }, [firestore]);
+
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (passwordInput === getPassword()) {
-      onLoginSuccess();
-    } else {
+    if (!settingsRef) {
       toast({
         variant: "destructive",
-        title: "Senha Incorreta",
-        description: "A senha que você inseriu não está correta. Tente novamente.",
+        title: "Erro de Configuração",
+        description: "Não foi possível conectar ao banco de dados.",
       });
-      setPasswordInput('');
+      return;
+    }
+    
+    try {
+      const docSnap = await getDoc(settingsRef);
+      const appSettings = docSnap.data() as AppSettings;
+      const storedPassword = appSettings?.password || 'sabioselvagem'; // Fallback to default
+
+      if (passwordInput === storedPassword) {
+        onLoginSuccess();
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Senha Incorreta",
+          description: "A senha que você inseriu não está correta. Tente novamente.",
+        });
+        setPasswordInput('');
+      }
+    } catch (error) {
+       toast({
+        variant: "destructive",
+        title: "Erro ao Logar",
+        description: "Não foi possível verificar a senha. Tente novamente.",
+      });
     }
   };
 
