@@ -1,4 +1,3 @@
-
 "use client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,15 +23,10 @@ export default function Inicio() {
   return (
     <div className="flex flex-col gap-8 w-full">
       {/* Top Section */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         
-        {/* Left Column: Reports */}
-        <div className="xl:col-span-2 grid gap-8">
-            <Relatorios />
-        </div>
-
-        {/* Right Column: Stock Count */}
-        <div className="xl:col-span-1">
+        {/* Left Column: Stock Count */}
+        <div className="lg:col-span-1">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Contas no Estoque</CardTitle>
@@ -51,6 +45,10 @@ export default function Inicio() {
           </Card>
         </div>
 
+        {/* Right Column: Reports */}
+        <div className="lg:col-span-2 grid gap-8">
+            <Relatorios />
+        </div>
       </div>
 
       {/* Bottom Section: Logs */}
