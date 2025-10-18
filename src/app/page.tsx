@@ -104,7 +104,7 @@ export default function Home() {
         </SidebarContent>
       </Sidebar>
 
-      <SidebarInset>
+      <div className="flex flex-col flex-1">
         <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm border-b">
           <div className="flex items-center justify-between h-16 px-8">
               <div className="flex items-center gap-4">
@@ -125,7 +125,7 @@ export default function Home() {
             <p>Feito com <span className="text-red-500 animate-pulse drop-shadow-[0_0_3px_rgba(239,68,68,0.8)]">❤️</span> por PjDev.</p>
           </div>
         </footer>
-      </SidebarInset>
+      </div>
     </div>
   );
 }
