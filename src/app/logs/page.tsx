@@ -3,8 +3,8 @@
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, query, orderBy, Timestamp, doc } from "firebase/firestore";
-import { History, UserCircle, Tv, Mail, Trash2 } from "lucide-react";
+import { collection, query, orderBy, Timestamp, doc, writeBatch, getDocs } from "firebase/firestore";
+import { History, UserCircle, Tv, Mail, Trash2, AlertTriangle } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,7 +20,6 @@ import {
     AlertDialogTitle, 
     AlertDialogTrigger 
 } from '@/components/ui/alert-dialog';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -35,7 +34,6 @@ type ActivityLog = {
 export default function Logs() {
     const firestore = useFirestore();
     const { toast } = useToast();
-    const [logToDelete, setLogToDelete] = useState<ActivityLog | null>(null);
 
     const logsRef = useMemoFirebase(() => {
         if (!firestore) return null;
@@ -49,25 +47,74 @@ export default function Logs() {
         return formatDistanceToNow(timestamp.toDate(), { addSuffix: true, locale: ptBR });
     }
 
-    const handleDeleteLog = () => {
-        if (!logToDelete || !firestore) return;
-        const docRef = doc(firestore, 'activityLogs', logToDelete.id);
-        deleteDocumentNonBlocking(docRef);
-        toast({
-            title: 'Sucesso!',
-            description: 'Registro de log removido.',
-        });
-        setLogToDelete(null);
+    const handleDeleteAllLogs = async () => {
+        if (!firestore || !logsRef) return;
+
+        try {
+            const querySnapshot = await getDocs(logsRef);
+            if (querySnapshot.empty) {
+                toast({
+                    title: 'Tudo limpo!',
+                    description: 'Não há logs para apagar.',
+                });
+                return;
+            }
+            
+            const batch = writeBatch(firestore);
+            querySnapshot.forEach(doc => {
+                batch.delete(doc.ref);
+            });
+            
+            await batch.commit();
+
+            toast({
+                title: 'Sucesso!',
+                description: 'Todos os registros de log foram removidos.',
+            });
+        } catch (error) {
+            console.error("Error deleting all logs:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Erro!',
+                description: 'Não foi possível apagar os logs. Tente novamente.',
+            });
+        }
     }
+
 
   return (
     <Card>
-        <CardHeader className="flex flex-row items-center gap-4">
-            <History className="w-8 h-8 text-muted-foreground" />
-            <div>
-                <CardTitle>Logs de Atividade</CardTitle>
-                <CardDescription>Histórico de retiradas de contas do estoque.</CardDescription>
+        <CardHeader className="flex flex-row items-center justify-between gap-4">
+            <div className='flex items-center gap-4'>
+                 <History className="w-8 h-8 text-muted-foreground" />
+                <div>
+                    <CardTitle>Logs de Atividade</CardTitle>
+                    <CardDescription>Histórico de retiradas de contas.</CardDescription>
+                </div>
             </div>
+            
+            <AlertDialog>
+                <AlertDialogTrigger asChild>
+                    <Button variant="destructive" size="sm" disabled={!logs || logs.length === 0}>
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Limpar Tudo
+                    </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className='flex items-center gap-2'><AlertTriangle />Você tem certeza absoluta?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                        Essa ação não pode ser desfeita. Isso irá remover permanentemente <strong>todos</strong> os registros de atividade do banco de dados.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={handleDeleteAllLogs}>
+                            Sim, apagar tudo
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </CardHeader>
         <CardContent>
             <ScrollArea className="h-[450px] pr-4">
@@ -96,25 +143,6 @@ export default function Logs() {
                                 </div>
                                 <div className="flex items-center gap-1">
                                   <time className="text-xs text-muted-foreground whitespace-nowrap">{formatTimestamp(log.timestamp)}</time>
-                                  <AlertDialog onOpenChange={(open) => !open && setLogToDelete(null)}>
-                                      <AlertDialogTrigger asChild>
-                                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setLogToDelete(log)}>
-                                            <Trash2 className="h-3 w-3 text-destructive/70 hover:text-destructive" />
-                                        </Button>
-                                      </AlertDialogTrigger>
-                                      <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                            <AlertDialogTitle>Apagar Log?</AlertDialogTitle>
-                                            <AlertDialogDescription>
-                                            Essa ação não pode ser desfeita. Isso irá remover permanentemente o registro de atividade.
-                                            </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                            <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={handleDeleteLog}>Sim, apagar</AlertDialogAction>
-                                        </AlertDialogFooter>
-                                      </AlertDialogContent>
-                                  </AlertDialog>
                                 </div>
                             </div>
                         ))
