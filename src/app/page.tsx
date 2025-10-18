@@ -117,7 +117,7 @@ export default function Home() {
         </header>
 
         <main className="flex-1 p-8">
-            {renderPage()}
+          {renderPage()}
         </main>
 
         <footer className="py-4 border-t mt-auto">
