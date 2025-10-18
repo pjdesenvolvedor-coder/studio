@@ -180,12 +180,10 @@ export default function Estoque() {
       return;
     }
 
-    // 1. Query for the oldest account of the selected service
+    // 1. Query for all accounts of the selected service
     const q = query(
       collection(firestore, "accounts"),
-      where("serviceId", "==", serviceToWithdraw),
-      orderBy("createdAt", "asc"),
-      limit(1)
+      where("serviceId", "==", serviceToWithdraw)
     );
 
     try {
@@ -200,10 +198,12 @@ export default function Estoque() {
         return;
       }
       
-      const accountToWithdrawDoc = querySnapshot.docs[0];
-      const accountToWithdrawData = { id: accountToWithdrawDoc.id, ...accountToWithdrawDoc.data() } as StockAccount;
-      
-      // 2. Log the activity
+      // 2. Sort on the client-side to find the oldest account
+      const allAccounts = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as StockAccount));
+      allAccounts.sort((a, b) => a.createdAt.toMillis() - b.createdAt.toMillis());
+      const accountToWithdrawData = allAccounts[0];
+
+      // 3. Log the activity
       await addDoc(activityLogsRef, {
         remover: remover,
         accountEmail: accountToWithdrawData.email,
@@ -211,8 +211,8 @@ export default function Estoque() {
         timestamp: serverTimestamp(),
       });
       
-      // 3. Delete the account document
-      const docRef = doc(firestore, 'accounts', accountToWithdrawDoc.id);
+      // 4. Delete the account document
+      const docRef = doc(firestore, 'accounts', accountToWithdrawData.id);
       await deleteDoc(docRef);
       
       toast({
@@ -220,7 +220,7 @@ export default function Estoque() {
         description: `Conta de ${accountToWithdrawData.serviceName} retirada do estoque por ${remover}.`,
       });
 
-      // 4. Open the post-withdraw dialog with the correct account data
+      // 5. Open the post-withdraw dialog with the correct account data
       setWithdrawnAccount(accountToWithdrawData);
       handleOpenWithdrawDialog(false);
       setIsPostWithdrawDialogOpen(true);
