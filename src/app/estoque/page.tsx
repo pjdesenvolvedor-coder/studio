@@ -204,8 +204,6 @@ export default function Estoque() {
       const accountToWithdrawDoc = querySnapshot.docs[0];
       const accountToWithdrawData = { id: accountToWithdrawDoc.id, ...accountToWithdrawDoc.data() } as StockAccount;
       
-      setWithdrawnAccount(accountToWithdrawData);
-
       // 3. Log the activity
       await addDoc(activityLogsRef, {
         remover: remover,
@@ -215,10 +213,11 @@ export default function Estoque() {
       });
       
       // 4. Delete the account
-      // CORRECT: Get the DocumentReference before deleting
       const docRef = doc(firestore, 'accounts', accountToWithdrawDoc.id);
       deleteDocumentNonBlocking(docRef);
       
+      // 5. Set state for post-withdraw dialog and open it
+      setWithdrawnAccount(accountToWithdrawData);
       handleOpenWithdrawDialog(false);
       setIsPostWithdrawDialogOpen(true);
 
@@ -484,4 +483,6 @@ export default function Estoque() {
     </div>
   );
 }
+    
+
     
