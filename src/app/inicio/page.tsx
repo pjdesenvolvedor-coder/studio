@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { collection } from "firebase/firestore";
-import { Warehouse, TrendingUp } from "lucide-react";
+import { Warehouse } from "lucide-react";
 import Logs from "@/app/logs/page";
 import Relatorios from "@/app/relatorios/page";
 
