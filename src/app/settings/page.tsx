@@ -181,7 +181,7 @@ export default function Configuracoes() {
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="services" className="w-full">
-          <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3">
+          <TabsList className="h-auto flex-wrap justify-start">
             <TabsTrigger value="services">Serviços e Lucros</TabsTrigger>
             <TabsTrigger value="template">Template de Mensagem</TabsTrigger>
             <TabsTrigger value="danger" className="data-[state=active]:bg-destructive/10 data-[state=active]:text-destructive">Ações de Risco</TabsTrigger>
