@@ -30,6 +30,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Terminal } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { cn } from '@/lib/utils';
 
 type AccountEntry = {
   id: number;
@@ -69,6 +71,7 @@ export default function Estoque() {
   const [remover, setRemover] = useState("");
   const [withdrawnAccount, setWithdrawnAccount] = useState<StockAccount | null>(null);
   const [isPostWithdrawDialogOpen, setIsPostWithdrawDialogOpen] = useState(false);
+  const [isSupportAccount, setIsSupportAccount] = useState(false);
 
   
   const firestore = useFirestore();
@@ -128,6 +131,7 @@ export default function Estoque() {
     if (!open) {
       setServiceToWithdraw("");
       setRemover("");
+      setIsSupportAccount(false);
     }
     setIsWithdrawDialogOpen(open);
   }
@@ -209,6 +213,7 @@ export default function Estoque() {
         accountEmail: accountToWithdrawData.email,
         accountService: accountToWithdrawData.serviceName,
         timestamp: serverTimestamp(),
+        isSupport: isSupportAccount,
       });
       
       // 4. Delete the account document
@@ -437,6 +442,15 @@ export default function Estoque() {
                       <SelectItem value="Jivago">Jivago</SelectItem>
                   </SelectContent>
               </Select>
+            </div>
+            <div className="flex items-center space-x-2">
+                <Checkbox id="support-account" checked={isSupportAccount} onCheckedChange={(checked) => setIsSupportAccount(!!checked)} />
+                <label
+                    htmlFor="support-account"
+                    className={cn("text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70", isSupportAccount && "neon-amber")}
+                >
+                    Conta para Suporte (não gera lucro)
+                </label>
             </div>
             <Alert variant="destructive">
               <AlertDescription>

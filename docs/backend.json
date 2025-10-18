@@ -89,6 +89,10 @@
             "type": "string",
             "format": "date-time",
             "description": "When the action occurred."
+        },
+        "isSupport": {
+          "type": "boolean",
+          "description": "Whether the withdrawal was for support and should not count as profit."
         }
       },
       "required": ["remover", "accountEmail", "accountService", "timestamp"]

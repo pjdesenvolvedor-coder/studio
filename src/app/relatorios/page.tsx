@@ -21,6 +21,7 @@ type ActivityLog = {
     accountEmail: string;
     accountService: string;
     timestamp: Timestamp;
+    isSupport?: boolean;
 }
 
 type Service = {
@@ -81,7 +82,7 @@ export default function Relatorios() {
         let jivagoProfit = 0;
 
         filteredLogs.forEach(log => {
-            const profit = serviceProfitMap.get(log.accountService) || 0;
+            const profit = log.isSupport ? 0 : serviceProfitMap.get(log.accountService) || 0;
             
             if (log.remover === 'Alicia') {
                 aliciaCount++;

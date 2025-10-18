@@ -41,6 +41,8 @@ import {
 import { Terminal } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { Checkbox } from '@/components/ui/checkbox';
+import { cn } from '@/lib/utils';
 
 type Service = {
   id: string;
@@ -70,6 +72,7 @@ export default function Gerenciar() {
   const [remover, setRemover] = useState("");
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedService, setSelectedService] = useState('all');
+  const [isSupportAccount, setIsSupportAccount] = useState(false);
   
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -114,6 +117,7 @@ export default function Gerenciar() {
   const handleOpenWithdrawDialog = (account: StockAccount | null) => {
     setAccountToWithdraw(account);
     setRemover(""); // Reset remover selection
+    setIsSupportAccount(false);
     setIsWithdrawDialogOpen(!!account);
   }
   
@@ -157,6 +161,7 @@ export default function Gerenciar() {
         accountEmail: accountToWithdraw.email,
         accountService: accountToWithdraw.serviceName,
         timestamp: serverTimestamp(),
+        isSupport: isSupportAccount,
       });
       
       // Delete the account
@@ -335,17 +340,29 @@ export default function Gerenciar() {
                   Copiar Mensagem
                 </Button>
 
-                <div>
-                    <Label htmlFor="remover-select">Removido por:</Label>
-                    <Select value={remover} onValueChange={setRemover}>
-                        <SelectTrigger id="remover-select" className="mt-2">
-                            <SelectValue placeholder="Selecione uma pessoa..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="Alicia">Alicia</SelectItem>
-                            <SelectItem value="Jivago">Jivago</SelectItem>
-                        </SelectContent>
-                    </Select>
+                <div className='space-y-4'>
+                    <div>
+                        <Label htmlFor="remover-select">Removido por:</Label>
+                        <Select value={remover} onValueChange={setRemover}>
+                            <SelectTrigger id="remover-select" className="mt-2">
+                                <SelectValue placeholder="Selecione uma pessoa..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Alicia">Alicia</SelectItem>
+                                <SelectItem value="Jivago">Jivago</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                        <Checkbox id="support-account-manual" checked={isSupportAccount} onCheckedChange={(checked) => setIsSupportAccount(!!checked)} />
+                        <label
+                            htmlFor="support-account-manual"
+                            className={cn("text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70", isSupportAccount && "neon-amber")}
+                        >
+                            Conta para Suporte (não gera lucro)
+                        </label>
+                    </div>
                 </div>
 
                 <Alert variant="destructive">
