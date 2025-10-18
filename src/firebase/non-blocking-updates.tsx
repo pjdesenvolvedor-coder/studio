@@ -1,3 +1,4 @@
+
 'use client';
     
 import {
@@ -8,6 +9,9 @@ import {
   CollectionReference,
   DocumentReference,
   SetOptions,
+  getDocs,
+  writeBatch,
+  Query,
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import {FirestorePermissionError} from '@/firebase/errors';
@@ -90,4 +94,20 @@ export function deleteDocumentNonBlocking(docRef: DocumentReference) {
       // We don't re-throw here so the app doesn't crash,
       // but the error is now visible in the dev overlay.
     });
+}
+
+/**
+ * Deletes all documents in a collection that match a query.
+ * This function performs the deletion in batches.
+ */
+export async function deleteCollectionByQueryNonBlocking(query: Query) {
+    const snapshot = await getDocs(query);
+    const db = query.firestore;
+    const batch = writeBatch(db);
+    
+    snapshot.docs.forEach((doc) => {
+        batch.delete(doc.ref);
+    });
+
+    await batch.commit();
 }
