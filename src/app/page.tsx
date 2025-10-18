@@ -23,6 +23,7 @@ import Estoque from '@/app/estoque/page';
 import Gerenciar from '@/app/gerenciar/page';
 import Configuracoes from '@/app/settings/page';
 import Inicio from '@/app/inicio/page';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 
 
 export default function Home() {
@@ -113,6 +114,7 @@ export default function Home() {
                   {getPageTitle()}
                 </h1>
               </div>
+              <ThemeToggle />
           </div>
         </header>
 
