@@ -27,7 +27,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { collection, doc, serverTimestamp, addDoc, deleteDoc, Timestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -276,7 +276,7 @@ export default function Gerenciar() {
                         <Pencil className="h-4 w-4" />
                     </Button>
                     <Button variant="ghost" size="icon" onClick={() => handleOpenWithdrawDialog(account)}>
-                        <ArrowDownCircle className="h-5 w-5 text-yellow-500 animate-pulse drop-shadow-[0_0_8px_rgba(234,179,8,0.8)]" />
+                        <ArrowDownCircle className="h-5 w-5 text-green-500 drop-shadow-[0_0_8px_rgba(34,197,94,0.8)]" />
                     </Button>
                      <AlertDialog onOpenChange={(open) => !open && setAccountToDelete(null)}>
                         <AlertDialogTrigger asChild>

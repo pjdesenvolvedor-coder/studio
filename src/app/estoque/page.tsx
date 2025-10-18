@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { PlusCircle, Trash2 } from "lucide-react";
+import { PlusCircle, Trash2, ArrowDownCircle, ClipboardCopy } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -12,6 +12,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -21,13 +22,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, serverTimestamp, Timestamp, query, where, orderBy, limit, getDocs, doc, deleteDoc, addDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { Terminal } from 'lucide-react';
 
 type AccountEntry = {
   id: number;
@@ -50,13 +52,24 @@ type StockAccount = {
   createdAt: Timestamp;
 }
 
+type AppSettings = {
+  withdrawMessageTemplate?: string;
+};
+
+
 export default function Estoque() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isWithdrawDialogOpen, setIsWithdrawDialogOpen] = useState(false);
   const [accounts, setAccounts] = useState<AccountEntry[]>([
     { id: Date.now(), serviceId: '', email: '', password: '' }
   ]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedService, setSelectedService] = useState('all');
+  const [serviceToWithdraw, setServiceToWithdraw] = useState("");
+  const [remover, setRemover] = useState("");
+  const [withdrawnAccount, setWithdrawnAccount] = useState<StockAccount | null>(null);
+  const [isPostWithdrawDialogOpen, setIsPostWithdrawDialogOpen] = useState(false);
+
   
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -72,6 +85,17 @@ export default function Estoque() {
     return collection(firestore, "accounts");
   }, [firestore]);
   const { data: stockAccounts, isLoading: isLoadingAccounts } = useCollection<StockAccount>(accountsRef);
+  
+  const activityLogsRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, "activityLogs");
+  }, [firestore]);
+
+  const settingsRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return doc(firestore, "settings", "app-config");
+  }, [firestore]);
+  const { data: appSettings } = useDoc<AppSettings>(settingsRef);
 
   const filteredAccounts = stockAccounts?.filter(account => {
     const matchesService = selectedService === 'all' || account.serviceId === selectedService;
@@ -98,6 +122,14 @@ export default function Estoque() {
       setAccounts([{ id: Date.now(), serviceId: '', email: '', password: '' }]);
     }
     setIsAddDialogOpen(open);
+  }
+
+  const handleOpenWithdrawDialog = (open: boolean) => {
+    if (!open) {
+      setServiceToWithdraw("");
+      setRemover("");
+    }
+    setIsWithdrawDialogOpen(open);
   }
 
   const handleAddAccounts = () => {
@@ -138,6 +170,84 @@ export default function Estoque() {
     handleOpenAddDialog(false);
   };
   
+  const handleFastWithdraw = async () => {
+    if (!firestore || !serviceToWithdraw || !remover || !activityLogsRef) {
+       toast({
+        variant: "destructive",
+        title: "Erro",
+        description: "Por favor, selecione o serviço e quem está removendo.",
+      });
+      return;
+    }
+
+    // 1. Query for the oldest account of the selected service
+    const q = query(
+      collection(firestore, "accounts"),
+      where("serviceId", "==", serviceToWithdraw),
+      orderBy("createdAt", "asc"),
+      limit(1)
+    );
+
+    try {
+      const querySnapshot = await getDocs(q);
+
+      if (querySnapshot.empty) {
+        toast({
+          variant: "destructive",
+          title: "Estoque Vazio",
+          description: "Não há contas deste serviço no estoque.",
+        });
+        return;
+      }
+
+      // 2. Get the account to withdraw
+      const accountToWithdrawDoc = querySnapshot.docs[0];
+      const accountToWithdrawData = { id: accountToWithdrawDoc.id, ...accountToWithdrawDoc.data() } as StockAccount;
+      
+      setWithdrawnAccount(accountToWithdrawData);
+
+      // 3. Log the activity
+      await addDoc(activityLogsRef, {
+        remover: remover,
+        accountEmail: accountToWithdrawData.email,
+        accountService: accountToWithdrawData.serviceName,
+        timestamp: serverTimestamp(),
+      });
+      
+      // 4. Delete the account
+      await deleteDoc(accountToWithdrawDoc.ref);
+      
+      handleOpenWithdrawDialog(false);
+      setIsPostWithdrawDialogOpen(true);
+
+    } catch (error) {
+       toast({
+        variant: "destructive",
+        title: "Erro ao Retirar",
+        description: "Não foi possível completar a retirada. Tente novamente.",
+      });
+    }
+  }
+
+  const getWithdrawMessage = (account: StockAccount | null) => {
+    if (!account) return "";
+    const defaultTemplate = `🔴 <PRODUTO> Acesso🔴\n\n> ✉️ Email: <EMAIL>\n> 🔑 Senha: <SENHA>\n\n🚨 *Proibido altera senha da conta ou dos perfis* 🚨`;
+    const template = appSettings?.withdrawMessageTemplate || defaultTemplate;
+    return template
+      .replace(/<PRODUTO>/g, account.serviceName.toUpperCase())
+      .replace(/<EMAIL>/g, account.email)
+      .replace(/<SENHA>/g, account.password);
+  }
+
+  const handleCopyToClipboard = () => {
+    const message = getWithdrawMessage(withdrawnAccount);
+    navigator.clipboard.writeText(message);
+    toast({
+      title: "Sucesso!",
+      description: "Mensagem de acesso copiada para a área de transferência.",
+    });
+  }
+
   const formatTimestamp = (timestamp: Timestamp | null) => {
     if (!timestamp) return 'N/A';
     return format(timestamp.toDate(), 'dd/MM/yyyy HH:mm', { locale: ptBR });
@@ -167,10 +277,16 @@ export default function Estoque() {
             </SelectContent>
           </Select>
         </div>
-        <Button onClick={() => handleOpenAddDialog(true)} className="w-full md:w-auto flex-shrink-0">
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Adicionar Conta
-        </Button>
+        <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+          <Button onClick={() => handleOpenAddDialog(true)} className="w-full md:w-auto flex-shrink-0">
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Adicionar Conta
+          </Button>
+           <Button onClick={() => handleOpenWithdrawDialog(true)} variant="outline" className="w-full md:w-auto flex-shrink-0 border-green-500 text-green-500 hover:bg-green-500/10 hover:text-green-600 animate-pulse">
+            <ArrowDownCircle className="mr-2 h-4 w-4" />
+            Retirada Rápida
+          </Button>
+        </div>
       </div>
       
       <div className="border rounded-lg">
@@ -278,6 +394,91 @@ export default function Estoque() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      
+      {/* Fast Withdraw Dialog */}
+      <Dialog open={isWithdrawDialogOpen} onOpenChange={handleOpenWithdrawDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Retirada Rápida do Estoque</DialogTitle>
+            <DialogDescription>
+              Selecione o serviço para retirar a conta mais antiga do estoque.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-6 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="service-withdraw">Serviço</Label>
+              <Select value={serviceToWithdraw} onValueChange={setServiceToWithdraw}>
+                <SelectTrigger id="service-withdraw">
+                  <SelectValue placeholder="Selecione um serviço..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {services?.map(service => (
+                    <SelectItem key={service.id} value={service.id}>
+                      {service.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="remover-select">Removido por:</Label>
+              <Select value={remover} onValueChange={setRemover}>
+                  <SelectTrigger id="remover-select">
+                      <SelectValue placeholder="Selecione uma pessoa..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                      <SelectItem value="Alicia">Alicia</SelectItem>
+                      <SelectItem value="Jivago">Jivago</SelectItem>
+                  </SelectContent>
+              </Select>
+            </div>
+            <Alert variant="destructive">
+              <AlertDescription>
+                A conta mais antiga do serviço selecionado será removida permanentemente.
+              </AlertDescription>
+            </Alert>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Cancelar</Button>
+            </DialogClose>
+            <Button variant="destructive" onClick={handleFastWithdraw}>Confirmar e Remover</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Post-Withdraw Dialog */}
+      {withdrawnAccount && (
+        <Dialog open={isPostWithdrawDialogOpen} onOpenChange={(open) => { if(!open) setWithdrawnAccount(null); setIsPostWithdrawDialogOpen(open) }}>
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Conta Retirada com Sucesso!</DialogTitle>
+              <DialogDescription>
+                Copie os dados de acesso abaixo. A conta já foi removida do estoque.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-6 py-4">
+                <Alert>
+                  <Terminal className="h-4 w-4" />
+                  <AlertTitle>Dados da Conta</AlertTitle>
+                  <AlertDescription className="whitespace-pre-wrap font-mono text-xs p-3 bg-muted rounded-md mt-2">
+                    {getWithdrawMessage(withdrawnAccount)}
+                  </AlertDescription>
+                </Alert>
+                <Button variant="secondary" onClick={handleCopyToClipboard} className="w-full">
+                  <ClipboardCopy className="mr-2 h-4 w-4" />
+                  Copiar Mensagem
+                </Button>
+            </div>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button>Fechar</Button>
+              </DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+
     </div>
   );
 }
