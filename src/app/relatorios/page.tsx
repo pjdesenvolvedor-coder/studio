@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { startOfQuarter, startOfMonth, startOfWeek, startOfDay } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 type ActivityLog = {
     id: string;
@@ -121,6 +122,18 @@ export default function Relatorios() {
                 return 'Ambos';
         }
     }
+    
+    const profitColorClass = useMemo(() => {
+      switch(profitFilter) {
+        case 'alicia':
+          return 'text-pink-500';
+        case 'jivago':
+          return 'text-blue-500';
+        case 'ambos':
+        default:
+          return 'text-green-500';
+      }
+    }, [profitFilter]);
 
   return (
     <>
@@ -198,7 +211,7 @@ export default function Relatorios() {
                     <Users className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold">
+                    <div className={cn("text-2xl font-bold", profitColorClass)}>
                         {totalProfit.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                     </div>
                     <p className="text-xs text-muted-foreground">no período selecionado</p>
