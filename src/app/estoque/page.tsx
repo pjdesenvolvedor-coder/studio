@@ -23,8 +23,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection, serverTimestamp, Timestamp, query, where, orderBy, limit, getDocs, doc, addDoc } from 'firebase/firestore';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection, serverTimestamp, Timestamp, query, where, orderBy, limit, getDocs, doc, addDoc, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
@@ -180,7 +180,6 @@ export default function Estoque() {
       return;
     }
 
-    // 1. Query for the oldest account of the selected service
     const q = query(
       collection(firestore, "accounts"),
       where("serviceId", "==", serviceToWithdraw),
@@ -199,12 +198,11 @@ export default function Estoque() {
         });
         return;
       }
-
-      // 2. Get the account to withdraw
+      
       const accountToWithdrawDoc = querySnapshot.docs[0];
       const accountToWithdrawData = { id: accountToWithdrawDoc.id, ...accountToWithdrawDoc.data() } as StockAccount;
       
-      // 3. Log the activity
+      // Log the activity
       await addDoc(activityLogsRef, {
         remover: remover,
         accountEmail: accountToWithdrawData.email,
@@ -212,11 +210,15 @@ export default function Estoque() {
         timestamp: serverTimestamp(),
       });
       
-      // 4. Delete the account
+      // Delete the account
       const docRef = doc(firestore, 'accounts', accountToWithdrawDoc.id);
-      deleteDocumentNonBlocking(docRef);
+      await deleteDoc(docRef);
       
-      // 5. Set state for post-withdraw dialog and open it
+      toast({
+        title: 'Sucesso!',
+        description: `Conta de ${accountToWithdrawData.serviceName} retirada do estoque por ${remover}.`,
+      });
+
       setWithdrawnAccount(accountToWithdrawData);
       handleOpenWithdrawDialog(false);
       setIsPostWithdrawDialogOpen(true);
