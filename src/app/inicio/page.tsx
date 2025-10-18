@@ -27,9 +27,9 @@ export default function Inicio() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         
         {/* Left Column: Stock Count + Reports */}
-        <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-            <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-8">
-                 <Card className="sm:col-span-1">
+        <div className="lg:col-span-2 grid grid-cols-1 gap-8 items-start">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                       <CardTitle className="text-sm font-medium">Contas no Estoque</CardTitle>
                       <Warehouse className="h-4 w-4 text-green-500 animate-pulse drop-shadow-[0_0_8px_rgba(34,197,94,0.8)]" />
@@ -45,11 +45,9 @@ export default function Inicio() {
                       </p>
                     </CardContent>
                   </Card>
-                  {/* Reports Component now takes more space */}
-                  <div className="sm:col-span-2">
-                     <Relatorios />
-                  </div>
             </div>
+
+            <Relatorios />
         </div>
 
         {/* Right Column: Activity Logs */}
