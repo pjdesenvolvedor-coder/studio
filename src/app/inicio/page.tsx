@@ -1,3 +1,4 @@
+
 "use client";
 import { useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,10 +57,10 @@ export default function Inicio() {
   return (
     <div className="flex flex-col gap-8 w-full">
       {/* Top Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
         
         {/* Left Column: Stock Count */}
-        <div className="lg:col-span-1">
+        <div className="lg:col-span-3">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Contas no Estoque</CardTitle>
