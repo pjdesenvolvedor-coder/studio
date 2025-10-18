@@ -288,9 +288,9 @@ export default function Configuracoes() {
                   <div className="p-4 border border-dashed rounded-lg space-y-3">
                     <h3 className="font-medium">Limpar Estoque por Serviço</h3>
                     <p className="text-sm text-muted-foreground">Remove todas as contas de um serviço específico.</p>
-                     <div className="flex flex-col sm:flex-row items-center gap-2">
+                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                         <Select onValueChange={setServiceToClear} value={serviceToClear ?? undefined}>
-                          <SelectTrigger className="w-full sm:w-[250px]">
+                          <SelectTrigger className="w-full sm:w-[250px] flex-shrink-0">
                             <SelectValue placeholder="Selecione um serviço..." />
                           </SelectTrigger>
                           <SelectContent>
@@ -304,7 +304,7 @@ export default function Configuracoes() {
 
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
-                            <Button variant="destructive" className="w-full sm:w-auto" disabled={!serviceToClear}>
+                            <Button variant="destructive" className="w-full sm:w-auto flex-grow" disabled={!serviceToClear}>
                               <Trash2 className="mr-2 h-4 w-4" />
                               Limpar Estoque do Serviço
                             </Button>
