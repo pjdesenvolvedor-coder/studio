@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { PlusCircle, Trash2, ArrowDownCircle, ClipboardCopy, Layers } from "lucide-react";
+import { PlusCircle, Trash2, ArrowDownCircle, ClipboardCopy, Layers, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -64,6 +64,7 @@ export default function Estoque() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isBulkAddDialogOpen, setIsBulkAddDialogOpen] = useState(false);
   const [isWithdrawDialogOpen, setIsWithdrawDialogOpen] = useState(false);
+  const [isWithdrawing, setIsWithdrawing] = useState(false);
   const [accounts, setAccounts] = useState<AccountEntry[]>([
     { id: Date.now(), serviceId: '', email: '', password: '' }
   ]);
@@ -267,14 +268,18 @@ export default function Estoque() {
   };
   
   const handleFastWithdraw = async () => {
-    if (!firestore || !serviceToWithdraw || !remover || !activityLogsRef) {
-       toast({
-        variant: "destructive",
-        title: "Erro",
-        description: "Por favor, selecione o serviço e quem está removendo.",
-      });
+    if (!firestore || !serviceToWithdraw || !remover || !activityLogsRef || isWithdrawing) {
+      if (!serviceToWithdraw || !remover) {
+         toast({
+          variant: "destructive",
+          title: "Erro",
+          description: "Por favor, selecione o serviço e quem está removendo.",
+        });
+      }
       return;
     }
+
+    setIsWithdrawing(true);
 
     const q = query(
       collection(firestore, "accounts"),
@@ -290,6 +295,7 @@ export default function Estoque() {
           title: "Estoque Vazio",
           description: "Não há contas deste serviço no estoque.",
         });
+        setIsWithdrawing(false);
         return;
       }
       
@@ -324,6 +330,8 @@ export default function Estoque() {
         title: "Erro ao Retirar",
         description: "Não foi possível completar a retirada. Tente novamente.",
       });
+    } finally {
+        setIsWithdrawing(false);
     }
   }
 
@@ -554,7 +562,7 @@ export default function Estoque() {
           <div className="grid gap-6 py-4">
             <div className="space-y-2">
               <Label htmlFor="service-withdraw">Serviço</Label>
-              <Select value={serviceToWithdraw} onValueChange={setServiceToWithdraw}>
+              <Select value={serviceToWithdraw} onValueChange={setServiceToWithdraw} disabled={isWithdrawing}>
                 <SelectTrigger id="service-withdraw">
                   <SelectValue placeholder="Selecione um serviço..." />
                 </SelectTrigger>
@@ -569,7 +577,7 @@ export default function Estoque() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="remover-select">Removido por:</Label>
-              <Select value={remover} onValueChange={setRemover}>
+              <Select value={remover} onValueChange={setRemover} disabled={isWithdrawing}>
                   <SelectTrigger id="remover-select">
                       <SelectValue placeholder="Selecione uma pessoa..." />
                   </SelectTrigger>
@@ -580,7 +588,7 @@ export default function Estoque() {
               </Select>
             </div>
             <div className="flex items-center space-x-2">
-                <Checkbox id="support-account" checked={isSupportAccount} onCheckedChange={(checked) => setIsSupportAccount(!!checked)} />
+                <Checkbox id="support-account" checked={isSupportAccount} onCheckedChange={(checked) => setIsSupportAccount(!!checked)} disabled={isWithdrawing} />
                 <label
                     htmlFor="support-account"
                     className={cn("text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70", isSupportAccount && "neon-amber")}
@@ -596,9 +604,12 @@ export default function Estoque() {
           </div>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">Cancelar</Button>
+              <Button variant="outline" disabled={isWithdrawing}>Cancelar</Button>
             </DialogClose>
-            <Button variant="destructive" onClick={handleFastWithdraw}>Confirmar e Remover</Button>
+            <Button variant="destructive" onClick={handleFastWithdraw} disabled={isWithdrawing}>
+              {isWithdrawing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isWithdrawing ? "Removendo..." : "Confirmar e Remover"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -638,4 +649,5 @@ export default function Estoque() {
     </div>
   );
 }
+    
     

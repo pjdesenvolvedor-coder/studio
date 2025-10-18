@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { Pencil, Trash2, ArrowDownCircle, ClipboardCopy } from "lucide-react";
+import { Pencil, Trash2, ArrowDownCircle, ClipboardCopy, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -66,6 +66,7 @@ type AppSettings = {
 export default function Gerenciar() {
   const [isModifyDialogOpen, setIsModifyDialogOpen] = useState(false);
   const [isWithdrawDialogOpen, setIsWithdrawDialogOpen] = useState(false);
+  const [isWithdrawing, setIsWithdrawing] = useState(false);
   const [accountToDelete, setAccountToDelete] = useState<StockAccount | null>(null);
   const [accountToWithdraw, setAccountToWithdraw] = useState<StockAccount | null>(null);
   const [accountToModify, setAccountToModify] = useState<StockAccount | null>(null);
@@ -143,16 +144,18 @@ export default function Gerenciar() {
   }
 
   const handleWithdrawAndRemove = async () => {
-    if (!accountToWithdraw || !firestore || !activityLogsRef) return;
-
-    if (!remover) {
-      toast({
-        variant: "destructive",
-        title: "Erro",
-        description: "Por favor, selecione quem está removendo a conta.",
-      });
+    if (!accountToWithdraw || !firestore || !activityLogsRef || isWithdrawing) {
+      if (!remover) {
+        toast({
+          variant: "destructive",
+          title: "Erro",
+          description: "Por favor, selecione quem está removendo a conta.",
+        });
+      }
       return;
     }
+
+    setIsWithdrawing(true);
 
     try {
       // Log the activity
@@ -180,6 +183,8 @@ export default function Gerenciar() {
         title: 'Erro!',
         description: `Não foi possível remover a conta.`,
       });
+    } finally {
+      setIsWithdrawing(false);
     }
   }
 
@@ -335,7 +340,7 @@ export default function Gerenciar() {
                   </AlertDescription>
                 </Alert>
               
-                <Button variant="secondary" onClick={handleCopyToClipboard} className="w-full">
+                <Button variant="secondary" onClick={handleCopyToClipboard} className="w-full" disabled={isWithdrawing}>
                   <ClipboardCopy className="mr-2 h-4 w-4" />
                   Copiar Mensagem
                 </Button>
@@ -343,7 +348,7 @@ export default function Gerenciar() {
                 <div className='space-y-4'>
                     <div>
                         <Label htmlFor="remover-select">Removido por:</Label>
-                        <Select value={remover} onValueChange={setRemover}>
+                        <Select value={remover} onValueChange={setRemover} disabled={isWithdrawing}>
                             <SelectTrigger id="remover-select" className="mt-2">
                                 <SelectValue placeholder="Selecione uma pessoa..." />
                             </SelectTrigger>
@@ -355,7 +360,7 @@ export default function Gerenciar() {
                     </div>
 
                     <div className="flex items-center space-x-2">
-                        <Checkbox id="support-account-manual" checked={isSupportAccount} onCheckedChange={(checked) => setIsSupportAccount(!!checked)} />
+                        <Checkbox id="support-account-manual" checked={isSupportAccount} onCheckedChange={(checked) => setIsSupportAccount(!!checked)} disabled={isWithdrawing} />
                         <label
                             htmlFor="support-account-manual"
                             className={cn("text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70", isSupportAccount && "neon-amber")}
@@ -373,9 +378,12 @@ export default function Gerenciar() {
             </div>
             <DialogFooter className='gap-2 sm:gap-0 sm:space-x-2'>
               <DialogClose asChild>
-                <Button variant="outline" className='w-full sm:w-auto'>Cancelar</Button>
+                <Button variant="outline" className='w-full sm:w-auto' disabled={isWithdrawing}>Cancelar</Button>
               </DialogClose>
-              <Button type="submit" variant="destructive" onClick={handleWithdrawAndRemove} className='w-full sm:w-auto'>Confirmar e Remover do Estoque</Button>
+              <Button type="submit" variant="destructive" onClick={handleWithdrawAndRemove} className='w-full sm:w-auto' disabled={isWithdrawing}>
+                {isWithdrawing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isWithdrawing ? "Removendo..." : "Confirmar e Remover do Estoque"}
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -432,4 +440,5 @@ export default function Gerenciar() {
     </div>
   );
 }
+    
     
