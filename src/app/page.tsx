@@ -16,7 +16,7 @@ import {
   Settings,
   Wrench,
   HomeIcon,
-  Warehouse,
+  Briefcase,
 } from "lucide-react";
 
 import Estoque from '@/app/estoque/page';
@@ -60,7 +60,7 @@ export default function Home() {
       case 'settings':
         return 'Configurações';
       default:
-        return 'Controle de Estoque';
+        return 'PJ Empreendimentos Estoque';
     }
   }
 
@@ -69,9 +69,9 @@ export default function Home() {
       <Sidebar>
         <SidebarHeader>
           <div className="flex items-center gap-2">
-            <Warehouse className="w-6 h-6 text-primary" />
+            <Briefcase className="w-6 h-6 text-primary" />
             <h2 className="text-xl font-semibold text-primary font-headline tracking-tight">
-              Estoque App
+              PJ Empreendimentos Estoque
             </h2>
           </div>
         </SidebarHeader>

@@ -7,7 +7,7 @@ import { FirebaseClientProvider } from "@/firebase/client-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 
 export const metadata: Metadata = {
-  title: "Controle de Estoque",
+  title: "PJ Empreendimentos Estoque",
   description: "Gerencie seu estoque com facilidade.",
 };
 
