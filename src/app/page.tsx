@@ -10,6 +10,7 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarTrigger,
+  SidebarFooter,
 } from "@/components/ui/sidebar";
 import {
   LayoutGrid,
@@ -18,6 +19,7 @@ import {
   HomeIcon,
   Briefcase,
   Lock,
+  LogOut,
 } from "lucide-react";
 
 import Estoque from '@/app/estoque/page';
@@ -29,13 +31,14 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
+import { getPassword } from '@/lib/password';
 
 
 export default function Home() {
   const [activePage, setActivePage] = useState('inicio');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isClient, setIsClient] = useState(false);
-  const [password, setPassword] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
   const { toast } = useToast();
 
   useEffect(() => {
@@ -53,7 +56,7 @@ export default function Home() {
   
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (password === 'sabioselvagem') {
+    if (passwordInput === getPassword()) {
       handleLoginSuccess();
     } else {
       toast({
@@ -61,8 +64,17 @@ export default function Home() {
         title: "Senha Incorreta",
         description: "A senha que você inseriu não está correta. Tente novamente.",
       });
-      setPassword('');
+      setPasswordInput('');
     }
+  };
+
+  const handleLogout = () => {
+    sessionStorage.removeItem('isAuthenticated');
+    setIsAuthenticated(false);
+    toast({
+      title: "Sessão Encerrada",
+      description: "Você saiu do sistema.",
+    })
   };
 
 
@@ -126,8 +138,8 @@ export default function Home() {
                   id="password"
                   type="password"
                   placeholder="********"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
                   required
                   className="text-center text-lg"
                 />
@@ -181,6 +193,16 @@ export default function Home() {
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>
+        <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton onClick={handleLogout}>
+                <LogOut />
+                Sair
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
       </Sidebar>
 
       <div className="flex flex-col flex-1">

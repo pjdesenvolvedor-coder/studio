@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusCircle, Save, Trash2, Loader2, AlertTriangle, ShieldAlert } from "lucide-react";
+import { PlusCircle, Save, Trash2, Loader2, AlertTriangle, ShieldAlert, KeyRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useCollection, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking, updateDocumentNonBlocking, deleteCollectionByQueryNonBlocking } from "@/firebase/non-blocking-updates";
@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { getPassword, setPassword } from "@/lib/password";
 
 
 type Service = {
@@ -33,6 +34,10 @@ export default function Configuracoes() {
   const [serviceProfits, setServiceProfits] = useState<Record<string, string>>({});
   const [savingStates, setSavingStates] = useState<Record<string, boolean>>({});
   const [serviceToClear, setServiceToClear] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+
 
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -137,6 +142,43 @@ export default function Configuracoes() {
       });
     }
   };
+  
+  const handleChangePassword = () => {
+    if (currentPassword !== getPassword()) {
+      toast({
+        variant: 'destructive',
+        title: 'Erro',
+        description: 'A senha atual está incorreta.',
+      });
+      return;
+    }
+    if (!newPassword || newPassword.length < 6) {
+      toast({
+        variant: 'destructive',
+        title: 'Erro',
+        description: 'A nova senha precisa ter pelo menos 6 caracteres.',
+      });
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      toast({
+        variant: 'destructive',
+        title: 'Erro',
+        description: 'As novas senhas não coincidem.',
+      });
+      return;
+    }
+
+    setPassword(newPassword);
+    toast({
+      title: 'Sucesso!',
+      description: 'Sua senha foi alterada. Você precisará fazer login novamente na próxima sessão.',
+    });
+    
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmNewPassword('');
+  };
 
   const handleClearStock = async (serviceId?: string) => {
     if (!firestore) return;
@@ -184,6 +226,7 @@ export default function Configuracoes() {
           <TabsList className="h-auto flex-wrap justify-start">
             <TabsTrigger value="services">Serviços e Lucros</TabsTrigger>
             <TabsTrigger value="template">Template de Mensagem</TabsTrigger>
+            <TabsTrigger value="security">Segurança</TabsTrigger>
             <TabsTrigger value="danger" className="data-[state=active]:bg-destructive/10 data-[state=active]:text-destructive">Ações de Risco</TabsTrigger>
           </TabsList>
           <TabsContent value="services" className="mt-6">
@@ -270,6 +313,52 @@ export default function Configuracoes() {
                   </Button>
                 </CardContent>
              </Card>
+          </TabsContent>
+           <TabsContent value="security" className="mt-6">
+            <Card className="min-h-[480px]">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <KeyRound />
+                  Alterar Senha de Acesso
+                </CardTitle>
+                <CardDescription>
+                  Altere a senha única usada para acessar este painel.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6 max-w-md">
+                <div className="space-y-2">
+                  <Label htmlFor="current-password">Senha Atual</Label>
+                  <Input 
+                    id="current-password" 
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="new-password">Nova Senha</Label>
+                  <Input 
+                    id="new-password" 
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="confirm-new-password">Confirme a Nova Senha</Label>
+                  <Input 
+                    id="confirm-new-password" 
+                    type="password"
+                    value={confirmNewPassword}
+                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  />
+                </div>
+                <Button onClick={handleChangePassword}>
+                  <Save className="mr-2 h-4 w-4" />
+                  Salvar Nova Senha
+                </Button>
+              </CardContent>
+            </Card>
           </TabsContent>
           <TabsContent value="danger" className="mt-6">
              <Card className="min-h-[480px] border-destructive/50">
