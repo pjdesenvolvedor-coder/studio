@@ -198,7 +198,7 @@ export default function Relatorios() {
                     <Users className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold text-neon-green">
+                    <div className="text-2xl font-bold">
                         {totalProfit.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                     </div>
                     <p className="text-xs text-muted-foreground">no período selecionado</p>
