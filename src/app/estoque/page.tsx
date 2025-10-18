@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { PlusCircle, Trash2, ArrowDownCircle, ClipboardCopy } from "lucide-react";
+import { PlusCircle, Trash2, ArrowDownCircle, ClipboardCopy, Layers } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select";
 import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection, serverTimestamp, Timestamp, query, where, orderBy, limit, getDocs, doc, addDoc, deleteDoc } from 'firebase/firestore';
+import { collection, serverTimestamp, Timestamp, query, where, orderBy, limit, getDocs, doc, addDoc, deleteDoc, writeBatch } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
@@ -32,6 +32,7 @@ import { ptBR } from 'date-fns/locale';
 import { Terminal } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
+import { Textarea } from '@/components/ui/textarea';
 
 type AccountEntry = {
   id: number;
@@ -61,6 +62,7 @@ type AppSettings = {
 
 export default function Estoque() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isBulkAddDialogOpen, setIsBulkAddDialogOpen] = useState(false);
   const [isWithdrawDialogOpen, setIsWithdrawDialogOpen] = useState(false);
   const [accounts, setAccounts] = useState<AccountEntry[]>([
     { id: Date.now(), serviceId: '', email: '', password: '' }
@@ -72,6 +74,8 @@ export default function Estoque() {
   const [withdrawnAccount, setWithdrawnAccount] = useState<StockAccount | null>(null);
   const [isPostWithdrawDialogOpen, setIsPostWithdrawDialogOpen] = useState(false);
   const [isSupportAccount, setIsSupportAccount] = useState(false);
+  const [bulkServiceId, setBulkServiceId] = useState('');
+  const [bulkAccountsText, setBulkAccountsText] = useState('');
 
   
   const firestore = useFirestore();
@@ -127,6 +131,15 @@ export default function Estoque() {
     setIsAddDialogOpen(open);
   }
 
+  const handleOpenBulkAddDialog = (open: boolean) => {
+    if (!open) {
+      setBulkServiceId('');
+      setBulkAccountsText('');
+    }
+    setIsBulkAddDialogOpen(open);
+  }
+
+
   const handleOpenWithdrawDialog = (open: boolean) => {
     if (!open) {
       setServiceToWithdraw("");
@@ -173,6 +186,85 @@ export default function Estoque() {
 
     handleOpenAddDialog(false);
   };
+
+  const handleAddBulkAccounts = async () => {
+    if (!firestore) return;
+    if (!bulkServiceId) {
+      toast({ variant: "destructive", title: "Erro", description: "Por favor, selecione um serviço." });
+      return;
+    }
+    if (!bulkAccountsText.trim()) {
+      toast({ variant: "destructive", title: "Erro", description: "A lista de contas não pode estar vazia." });
+      return;
+    }
+
+    const selectedService = services?.find(s => s.id === bulkServiceId);
+    if (!selectedService) {
+      toast({ variant: "destructive", title: "Erro", description: "Serviço selecionado não é válido." });
+      return;
+    }
+
+    const lines = bulkAccountsText.trim().split('\n');
+    const accountsToAdd = [];
+    let lineError = false;
+
+    for (const line of lines) {
+      const parts = line.split(':');
+      if (parts.length < 2) {
+        lineError = true;
+        break;
+      }
+      const email = parts[0].trim();
+      const password = parts.slice(1).join(':').trim();
+      if (email && password) {
+        accountsToAdd.push({ email, password });
+      } else {
+        lineError = true;
+        break;
+      }
+    }
+
+    if (lineError || accountsToAdd.length === 0) {
+      toast({
+        variant: "destructive",
+        title: "Erro de Formato",
+        description: "Verifique a lista. Cada linha deve ser no formato 'email:senha' e não pode estar vazia.",
+      });
+      return;
+    }
+
+    try {
+      const batch = writeBatch(firestore);
+      const accountsCollectionRef = collection(firestore, "accounts");
+
+      accountsToAdd.forEach(account => {
+        const newDocRef = doc(accountsCollectionRef);
+        batch.set(newDocRef, {
+          serviceId: bulkServiceId,
+          serviceName: selectedService.name,
+          email: account.email,
+          password: account.password,
+          createdAt: serverTimestamp(),
+        });
+      });
+
+      await batch.commit();
+
+      toast({
+        title: "Sucesso!",
+        description: `${accountsToAdd.length} conta(s) adicionadas em massa ao estoque.`,
+      });
+      handleOpenBulkAddDialog(false);
+
+    } catch (error) {
+      console.error("Error adding bulk accounts: ", error);
+      toast({
+        variant: "destructive",
+        title: "Erro",
+        description: "Ocorreu um erro ao adicionar as contas em massa. Tente novamente.",
+      });
+    }
+  };
   
   const handleFastWithdraw = async () => {
     if (!firestore || !serviceToWithdraw || !remover || !activityLogsRef) {
@@ -184,7 +276,6 @@ export default function Estoque() {
       return;
     }
 
-    // 1. Query for all accounts of the selected service
     const q = query(
       collection(firestore, "accounts"),
       where("serviceId", "==", serviceToWithdraw)
@@ -202,12 +293,10 @@ export default function Estoque() {
         return;
       }
       
-      // 2. Sort on the client-side to find the oldest account
       const allAccounts = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as StockAccount));
       allAccounts.sort((a, b) => a.createdAt.toMillis() - b.createdAt.toMillis());
       const accountToWithdrawData = allAccounts[0];
 
-      // 3. Log the activity
       await addDoc(activityLogsRef, {
         remover: remover,
         accountEmail: accountToWithdrawData.email,
@@ -216,7 +305,6 @@ export default function Estoque() {
         isSupport: isSupportAccount,
       });
       
-      // 4. Delete the account document
       const docRef = doc(firestore, 'accounts', accountToWithdrawData.id);
       await deleteDoc(docRef);
       
@@ -225,7 +313,6 @@ export default function Estoque() {
         description: `Conta de ${accountToWithdrawData.serviceName} retirada do estoque por ${remover}.`,
       });
 
-      // 5. Open the post-withdraw dialog with the correct account data
       setWithdrawnAccount(accountToWithdrawData);
       handleOpenWithdrawDialog(false);
       setIsPostWithdrawDialogOpen(true);
@@ -292,6 +379,10 @@ export default function Estoque() {
           <Button onClick={() => handleOpenAddDialog(true)} className="w-full md:w-auto flex-shrink-0">
             <PlusCircle className="mr-2 h-4 w-4" />
             Adicionar Conta
+          </Button>
+          <Button onClick={() => handleOpenBulkAddDialog(true)} variant="outline" className="w-full md:w-auto flex-shrink-0">
+            <Layers className="mr-2 h-4 w-4" />
+            Adicionar em Massa
           </Button>
            <Button onClick={() => handleOpenWithdrawDialog(true)} variant="outline" className="w-full md:w-auto flex-shrink-0 border-green-500 text-green-500 hover:bg-green-500/10 hover:text-green-600 animate-pulse">
             <ArrowDownCircle className="mr-2 h-4 w-4" />
@@ -406,6 +497,51 @@ export default function Estoque() {
         </DialogContent>
       </Dialog>
       
+      {/* Bulk Add Dialog */}
+      <Dialog open={isBulkAddDialogOpen} onOpenChange={handleOpenBulkAddDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Adicionar Contas em Massa</DialogTitle>
+            <DialogDescription>
+              Selecione o serviço e cole a lista de contas no formato <code className="bg-muted px-1 py-0.5 rounded">email:senha</code>, uma por linha.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-6 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="bulk-service-select">Serviço</Label>
+              <Select value={bulkServiceId} onValueChange={setBulkServiceId}>
+                <SelectTrigger id="bulk-service-select">
+                  <SelectValue placeholder="Selecione um serviço..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {services?.map(service => (
+                    <SelectItem key={service.id} value={service.id}>
+                      {service.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="bulk-accounts-text">Lista de Contas</Label>
+              <Textarea
+                id="bulk-accounts-text"
+                placeholder="exemplo1@email.com:senha123&#10;exemplo2@email.com:outrasenha"
+                className="min-h-[150px] font-mono text-xs"
+                value={bulkAccountsText}
+                onChange={(e) => setBulkAccountsText(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Cancelar</Button>
+            </DialogClose>
+            <Button onClick={handleAddBulkAccounts}>Adicionar em Massa</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Fast Withdraw Dialog */}
       <Dialog open={isWithdrawDialogOpen} onOpenChange={handleOpenWithdrawDialog}>
         <DialogContent className="sm:max-w-md">
