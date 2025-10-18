@@ -180,6 +180,7 @@ export default function Estoque() {
       return;
     }
 
+    // 1. Query for the oldest account of the selected service
     const q = query(
       collection(firestore, "accounts"),
       where("serviceId", "==", serviceToWithdraw),
@@ -202,7 +203,7 @@ export default function Estoque() {
       const accountToWithdrawDoc = querySnapshot.docs[0];
       const accountToWithdrawData = { id: accountToWithdrawDoc.id, ...accountToWithdrawDoc.data() } as StockAccount;
       
-      // Log the activity
+      // 2. Log the activity
       await addDoc(activityLogsRef, {
         remover: remover,
         accountEmail: accountToWithdrawData.email,
@@ -210,7 +211,7 @@ export default function Estoque() {
         timestamp: serverTimestamp(),
       });
       
-      // Delete the account
+      // 3. Delete the account document
       const docRef = doc(firestore, 'accounts', accountToWithdrawDoc.id);
       await deleteDoc(docRef);
       
@@ -219,11 +220,13 @@ export default function Estoque() {
         description: `Conta de ${accountToWithdrawData.serviceName} retirada do estoque por ${remover}.`,
       });
 
+      // 4. Open the post-withdraw dialog with the correct account data
       setWithdrawnAccount(accountToWithdrawData);
       handleOpenWithdrawDialog(false);
       setIsPostWithdrawDialogOpen(true);
 
     } catch (error) {
+       console.error("Error during fast withdraw:", error);
        toast({
         variant: "destructive",
         title: "Erro ao Retirar",
@@ -485,6 +488,4 @@ export default function Estoque() {
     </div>
   );
 }
-    
-
     
