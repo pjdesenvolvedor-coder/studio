@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { collection, query, orderBy, Timestamp, doc, writeBatch, getDocs } from "firebase/firestore";
-import { History, UserCircle, Tv, Mail, Trash2, AlertTriangle } from "lucide-react";
+import { History, UserCircle, Tv, Mail, Trash2, AlertTriangle, Shield } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { cn } from '@/lib/utils';
 
 type ActivityLog = {
     id: string;
@@ -29,6 +30,7 @@ type ActivityLog = {
     accountEmail: string;
     accountService: string;
     timestamp: Timestamp;
+    isSupport?: boolean;
 }
 
 export default function Logs() {
@@ -138,7 +140,13 @@ export default function Logs() {
                                     </p>
                                     <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
                                         <span className="flex items-center gap-1"><Tv className="w-3 h-3"/> {log.accountService}</span>
-                                        <span className="flex items-center gap-1 truncate"><Mail className="w-3 h-3"/> {log.accountEmail}</span>
+                                        <span className="flex items-center gap-1 truncate">
+                                            <Mail className="w-3 h-3"/> 
+                                            {log.accountEmail}
+                                            {log.isSupport && (
+                                                <Shield className="w-3 h-3 ml-2 neon-amber" />
+                                            )}
+                                        </span>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-1">
