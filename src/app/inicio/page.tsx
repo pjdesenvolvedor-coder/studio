@@ -21,7 +21,7 @@ export default function Inicio() {
   const stockCount = stockAccounts?.length || 0;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:items-start">
       <Card className="lg:col-span-1">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">Contas no Estoque</CardTitle>
