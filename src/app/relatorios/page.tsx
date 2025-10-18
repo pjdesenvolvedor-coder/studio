@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { collection, query, orderBy, Timestamp } from "firebase/firestore";
-import { User, TrendingUp } from "lucide-react";
+import { User, TrendingUp, DollarSign, Users } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { sub, startOfDay, startOfWeek, startOfMonth, startOfQuarter } from 'date-fns';
+import { startOfQuarter, startOfMonth, startOfWeek, startOfDay } from 'date-fns';
 
 type ActivityLog = {
     id: string;
@@ -22,16 +22,34 @@ type ActivityLog = {
     timestamp: Timestamp;
 }
 
+type Service = {
+  id: string;
+  name: string;
+  profit?: number;
+};
+
 export default function Relatorios() {
     const firestore = useFirestore();
     const [timeFilter, setTimeFilter] = useState('month');
+    const [profitFilter, setProfitFilter] = useState('ambos'); // 'ambos', 'alicia', 'jivago'
 
     const logsRef = useMemoFirebase(() => {
         if (!firestore) return null;
         return query(collection(firestore, "activityLogs"), orderBy("timestamp", "desc"));
     }, [firestore]);
+    const { data: logs } = useCollection<ActivityLog>(logsRef);
 
-    const { data: logs, isLoading } = useCollection<ActivityLog>(logsRef);
+    const servicesRef = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return collection(firestore, "services");
+    }, [firestore]);
+    const { data: services } = useCollection<Service>(servicesRef);
+
+    // Create a map for quick service profit lookup
+    const serviceProfitMap = useMemo(() => {
+        if (!services) return new Map<string, number>();
+        return new Map(services.map(service => [service.name, service.profit || 0]));
+    }, [services]);
 
     const filteredLogs = useMemo(() => {
         if (!logs) return [];
@@ -58,13 +76,41 @@ export default function Relatorios() {
         return logs.filter(log => log.timestamp && log.timestamp.toDate() >= startDate);
     }, [logs, timeFilter]);
     
-    const aliciaCount = useMemo(() => {
-        return filteredLogs.filter(log => log.remover === 'Alicia').length;
-    }, [filteredLogs]);
+    const { aliciaCount, jivagoCount, totalProfit } = useMemo(() => {
+        let aliciaCount = 0;
+        let jivagoCount = 0;
+        let aliciaProfit = 0;
+        let jivagoProfit = 0;
 
-    const jivagoCount = useMemo(() => {
-        return filteredLogs.filter(log => log.remover === 'Jivago').length;
-    }, [filteredLogs]);
+        filteredLogs.forEach(log => {
+            const profit = serviceProfitMap.get(log.accountService) || 0;
+            if (log.remover === 'Alicia') {
+                aliciaCount++;
+                aliciaProfit += profit;
+            } else if (log.remover === 'Jivago') {
+                jivagoCount++;
+                jivagoProfit += profit;
+            }
+        });
+
+        let totalProfit: number;
+        switch (profitFilter) {
+            case 'alicia':
+                totalProfit = aliciaProfit;
+                break;
+            case 'jivago':
+                totalProfit = jivagoProfit;
+                break;
+            case 'ambos':
+            default:
+                totalProfit = aliciaProfit + jivagoProfit;
+                break;
+        }
+
+        return { aliciaCount, jivagoCount, totalProfit };
+
+    }, [filteredLogs, serviceProfitMap, profitFilter]);
+    
 
   return (
     <>
@@ -108,6 +154,45 @@ export default function Relatorios() {
                 <CardContent>
                      <div className="text-2xl font-bold">{jivagoCount}</div>
                     <p className="text-xs text-muted-foreground">contas retiradas</p>
+                </CardContent>
+            </Card>
+        </CardContent>
+      </Card>
+
+      <Card className="col-span-1 lg:col-span-3">
+        <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className='flex items-center gap-4'>
+                 <DollarSign className="w-8 h-8 text-muted-foreground" />
+                <div>
+                    <CardTitle>Relatório de Lucro</CardTitle>
+                    <CardDescription>Lucro líquido total baseado nas retiradas.</CardDescription>
+                </div>
+            </div>
+             <Select value={profitFilter} onValueChange={setProfitFilter}>
+                <SelectTrigger className="w-full sm:w-[180px]">
+                    <SelectValue placeholder="Filtrar por pessoa" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="ambos">Ambos</SelectItem>
+                    <SelectItem value="alicia">Alicia</SelectItem>
+                    <SelectItem value="jivago">Jivago</SelectItem>
+                </SelectContent>
+            </Select>
+        </CardHeader>
+        <CardContent>
+            <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                        Lucro Líquido de{' '}
+                        {profitFilter === 'ambos' ? 'Ambos' : profitFilter.charAt(0).toUpperCase() + profitFilter.slice(1)}
+                    </CardTitle>
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                    <div className="text-2xl font-bold">
+                        {totalProfit.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                    </div>
+                    <p className="text-xs text-muted-foreground">no período selecionado</p>
                 </CardContent>
             </Card>
         </CardContent>

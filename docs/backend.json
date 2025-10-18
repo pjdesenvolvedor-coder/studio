@@ -9,6 +9,10 @@
         "name": {
           "type": "string",
           "description": "Name of the subscription service (e.g., Netflix, Spotify)."
+        },
+        "profit": {
+          "type": "number",
+          "description": "Net profit for each account of this service sold."
         }
       },
       "required": [
