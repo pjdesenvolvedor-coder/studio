@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -148,7 +149,7 @@ export default function Configuracoes() {
             <TabsTrigger value="template">Template de Mensagem</TabsTrigger>
           </TabsList>
           <TabsContent value="services" className="mt-6">
-            <Card>
+            <Card className="min-h-[480px]">
                 <CardHeader>
                     <CardTitle>Gerenciar Serviços</CardTitle>
                     <CardDescription>Adicione ou remova serviços e defina o lucro líquido para cada um.</CardDescription>
@@ -207,7 +208,7 @@ export default function Configuracoes() {
             </Card>
           </TabsContent>
           <TabsContent value="template" className="mt-6">
-             <Card>
+             <Card className="min-h-[480px]">
                 <CardHeader>
                     <CardTitle>Template da Mensagem de Retirada</CardTitle>
                     <CardDescription>
