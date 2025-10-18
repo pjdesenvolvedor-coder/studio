@@ -45,14 +45,13 @@ export default function Relatorios() {
     }, [firestore]);
     const { data: services } = useCollection<Service>(servicesRef);
 
-    // Create a map for quick service profit lookup
     const serviceProfitMap = useMemo(() => {
         if (!services) return new Map<string, number>();
         return new Map(services.map(service => [service.name, service.profit || 0]));
     }, [services]);
 
-    const filteredLogs = useMemo(() => {
-        if (!logs) return [];
+    const { aliciaCount, jivagoCount, totalProfit } = useMemo(() => {
+        if (!logs) return { aliciaCount: 0, jivagoCount: 0, totalProfit: 0 };
 
         const now = new Date();
         let startDate: Date;
@@ -73,10 +72,8 @@ export default function Relatorios() {
                 break;
         }
 
-        return logs.filter(log => log.timestamp && log.timestamp.toDate() >= startDate);
-    }, [logs, timeFilter]);
-    
-    const { aliciaCount, jivagoCount, totalProfit } = useMemo(() => {
+        const filteredLogs = logs.filter(log => log.timestamp && log.timestamp.toDate() >= startDate);
+
         let aliciaCount = 0;
         let jivagoCount = 0;
         let aliciaProfit = 0;
@@ -92,25 +89,37 @@ export default function Relatorios() {
                 jivagoProfit += profit;
             }
         });
-
-        let totalProfit: number;
+        
+        let calculatedProfit: number;
         switch (profitFilter) {
             case 'alicia':
-                totalProfit = aliciaProfit;
+                calculatedProfit = aliciaProfit;
                 break;
             case 'jivago':
-                totalProfit = jivagoProfit;
+                calculatedProfit = jivagoProfit;
                 break;
             case 'ambos':
             default:
-                totalProfit = aliciaProfit + jivagoProfit;
+                calculatedProfit = aliciaProfit + jivagoProfit;
                 break;
         }
 
-        return { aliciaCount, jivagoCount, totalProfit };
+        return { aliciaCount, jivagoCount, totalProfit: calculatedProfit };
 
-    }, [filteredLogs, serviceProfitMap, profitFilter]);
+    }, [logs, timeFilter, profitFilter, serviceProfitMap]);
     
+
+    const renderProfitTitle = () => {
+        switch(profitFilter) {
+            case 'alicia':
+                return <span className="text-pink-500">Alicia</span>;
+            case 'jivago':
+                return <span className="text-blue-500">Jivago</span>;
+            case 'ambos':
+            default:
+                return 'Ambos';
+        }
+    }
 
   return (
     <>
@@ -119,8 +128,8 @@ export default function Relatorios() {
             <div className='flex items-center gap-4'>
                  <TrendingUp className="w-8 h-8 text-muted-foreground" />
                 <div>
-                    <CardTitle>Relatório de Retiradas</CardTitle>
-                    <CardDescription>Contas retiradas por cada pessoa.</CardDescription>
+                    <CardTitle>Relatórios</CardTitle>
+                    <CardDescription>Desempenho de retiradas e lucro por período.</CardDescription>
                 </div>
             </div>
              <Select value={timeFilter} onValueChange={setTimeFilter}>
@@ -143,7 +152,7 @@ export default function Relatorios() {
                 </CardHeader>
                 <CardContent>
                     <div className="text-2xl font-bold">{aliciaCount}</div>
-                    <p className="text-xs text-muted-foreground">contas retiradas</p>
+                    <p className="text-xs text-muted-foreground">contas retiradas no período</p>
                 </CardContent>
             </Card>
             <Card>
@@ -153,7 +162,7 @@ export default function Relatorios() {
                 </CardHeader>
                 <CardContent>
                      <div className="text-2xl font-bold">{jivagoCount}</div>
-                    <p className="text-xs text-muted-foreground">contas retiradas</p>
+                    <p className="text-xs text-muted-foreground">contas retiradas no período</p>
                 </CardContent>
             </Card>
         </CardContent>
@@ -165,7 +174,7 @@ export default function Relatorios() {
                  <DollarSign className="w-8 h-8 text-muted-foreground" />
                 <div>
                     <CardTitle>Relatório de Lucro</CardTitle>
-                    <CardDescription>Lucro líquido total baseado nas retiradas.</CardDescription>
+                    <CardDescription>Lucro líquido baseado nas retiradas.</CardDescription>
                 </div>
             </div>
              <Select value={profitFilter} onValueChange={setProfitFilter}>
@@ -183,8 +192,7 @@ export default function Relatorios() {
             <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium">
-                        Lucro Líquido de{' '}
-                        {profitFilter === 'ambos' ? 'Ambos' : profitFilter.charAt(0).toUpperCase() + profitFilter.slice(1)}
+                        Lucro Líquido de{' '}{renderProfitTitle()}
                     </CardTitle>
                     <Users className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
@@ -200,3 +208,4 @@ export default function Relatorios() {
     </>
   );
 }
+
