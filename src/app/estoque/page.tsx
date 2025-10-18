@@ -23,8 +23,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection, serverTimestamp, Timestamp, query, where, orderBy, limit, getDocs, doc, deleteDoc, addDoc } from 'firebase/firestore';
+import { addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection, serverTimestamp, Timestamp, query, where, orderBy, limit, getDocs, doc, addDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
@@ -215,7 +215,9 @@ export default function Estoque() {
       });
       
       // 4. Delete the account
-      await deleteDoc(accountToWithdrawDoc.ref);
+      // CORRECT: Get the DocumentReference before deleting
+      const docRef = doc(firestore, 'accounts', accountToWithdrawDoc.id);
+      deleteDocumentNonBlocking(docRef);
       
       handleOpenWithdrawDialog(false);
       setIsPostWithdrawDialogOpen(true);
