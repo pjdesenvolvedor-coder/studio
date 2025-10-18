@@ -57,7 +57,7 @@ export default function Inicio() {
   return (
     <div className="flex flex-col gap-8 w-full">
       {/* Top Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
         
         {/* Left Column: Stock Count */}
         <div className="lg:col-span-1">
@@ -95,7 +95,7 @@ export default function Inicio() {
         </div>
 
         {/* Right Column: Reports */}
-        <div className="lg:col-span-2 grid gap-8">
+        <div className="lg:col-span-3 grid gap-8">
             <Relatorios />
         </div>
       </div>
